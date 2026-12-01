@@ -14,6 +14,10 @@
 
 - `moshi-hooks-extra` extension, including its Moshi client, session payload, and summarizer code, plus the `ask_user_question:blocked` event contract in `@htwang-contrib/common` that only it consumed.
 
+### Fixed
+
+- `/implement-many`: detects Rex by `REX_BLOCK` alone and resolves the source session through `rex whoami --json` when `REX_SESSION` is absent, instead of stopping as if no pane environment matched.
+
 ## [0.7.0] - 2026-10-30
 
 ### Changed

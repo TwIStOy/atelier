@@ -18,8 +18,14 @@ Run `/skill:implement-with-pr <target>` in parallel: one isolated git worktree +
 
 ## Preconditions
 
-- Select the pane environment once: Rex when both `$REX_SESSION` and `$REX_BLOCK` are nonempty; otherwise herdr when `$HERDR_ENV` is set; otherwise tmux when `$TMUX` is set. Rex takes precedence over inherited herdr/tmux variables. If none matches, stop and report that this needs a Rex, herdr, or tmux session. Follow the selected path consistently through steps 3–7.
-- In Rex, require `rex` and `jq`, save `REX_SOURCE_SESSION="$REX_SESSION"`, and verify the source block with `rex block inspect -s "$REX_SOURCE_SESSION" "$REX_BLOCK" --json | jq -e '.block'`. If it fails, stop and report the stale or unreachable context. `REX_SERVER` alone is not session detection: it may be configured globally. Keep the current server endpoint and pass `-s "$REX_SOURCE_SESSION"` on every Rex operation; never create a new session for the fan-out. Resolve `REX_LOGIN_SHELL` to the absolute path of the user's login shell (for example, `command -v fish` for a fish setup). Use that shell for both the worktree shell and the agent so login-profile PATH entries are available.
+- Select the pane environment once: Rex when `$REX_BLOCK` is nonempty — the session is resolved from that block below; otherwise herdr when `$HERDR_ENV` is set; otherwise tmux when `$TMUX` is set. Rex takes precedence over inherited herdr/tmux variables. If none matches, stop and report that this needs a Rex, herdr, or tmux session. Follow the selected path consistently through steps 3–7.
+- In Rex, require `rex` and `jq`, and save as `REX_SOURCE_SESSION` the session that holds `$REX_BLOCK`: `$REX_SESSION` when it is set, else `.session_id` from `rex whoami --json` (`null` when the server does not know that block). Verify the source block with `rex block inspect -s "$REX_SOURCE_SESSION" "$REX_BLOCK" --json | jq -e '.block'`. An empty session or a failed check means a stale or unreachable context: stop and report it. `REX_SERVER` alone is not session detection: it may be configured globally. Keep the current server endpoint and pass `-s "$REX_SOURCE_SESSION"` on every Rex operation; never create a new session for the fan-out. Resolve `REX_LOGIN_SHELL` to the absolute path of the user's login shell (for example, `command -v fish` for a fish setup). Use that shell for both the worktree shell and the agent so login-profile PATH entries are available.
+
+```bash
+REX_SOURCE_SESSION="${REX_SESSION:-$(rex whoami --json | jq -er '.session_id')}" || exit 1
+rex block inspect -s "$REX_SOURCE_SESSION" "$REX_BLOCK" --json | jq -e '.block'
+```
+
 - In herdr, load the `herdr` skill before touching panes: it owns the `herdr` CLI reference — command syntax, ID handling, safety rules — that the herdr paths below rely on.
 - The current directory is the repo root whose default branch the worktrees fan out from.
 
