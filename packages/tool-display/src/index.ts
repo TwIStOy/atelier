@@ -61,7 +61,7 @@ export {
 } from "./tool-call-display.ts";
 export type { ContentRenderer, ToolDisplayAdapter } from "./types.ts";
 
-import type { ExtensionAPI, KeybindingHints, Theme } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, Theme } from "@earendil-works/pi-coding-agent";
 import { ToolExecutionComponent } from "@earendil-works/pi-coding-agent";
 import { Container, Editor, type TUI, truncateToWidth } from "@earendil-works/pi-tui";
 import {
@@ -76,6 +76,7 @@ import { componentRendersLines, findComponentContextInFrame } from "@htwang-cont
 import { getConfigFileVersion } from "@htwang-contrib/common/config";
 import { isExtensionDisabled } from "@htwang-contrib/common/extension-disable";
 import { patchTuiFrameEpoch } from "@htwang-contrib/common/frame-epoch";
+import { captureHostKeyText } from "@htwang-contrib/common/key-text";
 import { createLogger } from "@htwang-contrib/common/log";
 import { RAIL_SUBROW_INDENT, readRailTailSpacing } from "@htwang-contrib/common/tool-rail";
 import { currentDeltaRenderVersion, setDeltaRenderInvalidator } from "./adapters/shared.ts";
@@ -96,7 +97,6 @@ import {
   resolveGroupRole,
   setGroupExpanded,
 } from "./grouping.ts";
-import { useHostKeyText } from "./key-text.ts";
 import { isMcpTool, MCP_STATUS_EVENT, mcpDisplayName, refreshMcpTools } from "./mcp.ts";
 import { globalToolDisplayRegistry } from "./registry.ts";
 import {
@@ -256,7 +256,7 @@ function patchToolExecutionRender(
 
   // The host injects its configured keybindings into each tool row's render
   // context; capture it once so collapsed/expanded hints show the real key.
-  useHostKeyText((proto.getRenderContext?.call({}) as { keyText?: KeybindingHints["keyText"] } | undefined)?.keyText);
+  captureHostKeyText();
 
   installHoverLeavePatches();
 

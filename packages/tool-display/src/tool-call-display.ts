@@ -1,11 +1,11 @@
 import { type Theme, truncateToVisualLines } from "@earendil-works/pi-coding-agent";
 import { Container, truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { trimTrailingEmpty, truncateDisplay } from "@htwang-contrib/common/format";
+import { keyText } from "@htwang-contrib/common/key-text";
 import { type RailSpec, type RailStatus, renderRailLines, toolRailBodyWidth } from "@htwang-contrib/common/tool-rail";
 import { formatExpandedToolOutputLines } from "./adapters/shared.ts";
 import { loadConfig } from "./config.ts";
 import { formatDuration, spinnerGlyph, TIMER_MIN_ELAPSED_MS } from "./format.ts";
-import { keyText } from "./key-text.ts";
 import type { ContentRenderer, ToolDisplayAdapter } from "./types.ts";
 
 export type { ContentRenderer, ToolDisplayAdapter };

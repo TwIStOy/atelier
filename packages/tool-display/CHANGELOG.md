@@ -18,6 +18,7 @@
 - `<key> to expand` / `<key> to collapse` hints now resolve through the host-injected `keyText()` captured from the pi-owned `ToolExecutionComponent` render context, instead of a module import that can bind to the extension's own `@earendil-works/pi-coding-agent` copy and format `app.*` ids as `""` because that copy never sees pi's configured keybindings. The import stays as a fallback when no host render context is available (pre-1.5.0 or test harnesses).
 - Adapters share `adapters/shared.ts` helpers (`outputContentMethods`, `formatDimPreviewLines`, `listLines`, `countFirstSummary`, `filePathDisplay`, `batchHeader`, `backendTag`, `stringField`/`numberField`) instead of per-adapter copies; behavior and rendered output are unchanged.
 - Split `computeRegionRoles` into classify/span/marker/role-assignment/truncation stages and `renderToolExecutionUncached` into group-header, adapter-line, and cache-key helpers; split mouse click/hover dispatch, `toolBullet`, and `renderToolCall` body dispatch; subagent summary formatting decomposed per detail shape. No behavior change.
+- The host key-text helper moved to `@htwang-contrib/common/key-text` (`captureHostKeyText`, `keyText`) so user-message's skill rail can share it; `src/key-text.ts` is gone and the hints are unchanged.
 
 ### Removed
 

@@ -30,6 +30,7 @@
     "./frame-epoch": "./src/frame-epoch.ts",
     "./gateway-provider": "./src/gateway-provider.ts",
     "./global-state": "./src/global-state.ts",
+    "./key-text": "./src/key-text.ts",
     "./log": "./src/log.ts",
     "./mcp": "./src/mcp.ts",
     "./message-text": "./src/message-text.ts",

@@ -180,6 +180,7 @@ export {
   clearGlobalState,
   getGlobalState,
 } from "./global-state.ts";
+export { captureHostKeyText, keyText } from "./key-text.ts";
 export type { CreateLoggerOptions, Logger, LogLevel } from "./log.ts";
 export {
   createLogger,
