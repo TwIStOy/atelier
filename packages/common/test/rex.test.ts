@@ -55,10 +55,31 @@ describe("Rex pane launches", () => {
     expect(findExecutable("missing", env)).toBeUndefined();
   });
 
-  it("requires both session and block even when an endpoint is globally configured", async () => {
+  it("requires the block even when an endpoint is globally configured", async () => {
     await expect(getLocalRexContext(exec, { REX_SERVER: env.REX_SERVER })).rejects.toThrow("inside a Rex");
     await expect(getLocalRexContext(exec, { ...env, REX_BLOCK: " " })).rejects.toThrow("inside a Rex");
     expect(exec).not.toHaveBeenCalled();
+  });
+
+  it("uses the server's session when only the block is inherited", async () => {
+    expect(await getLocalRexContext(exec, { ...env, REX_SESSION: undefined })).toEqual(context);
+    expect(exec).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects a block the server does not know when the session is not inherited", async () => {
+    exec.mockResolvedValueOnce({
+      code: 0,
+      killed: false,
+      stderr: "",
+      stdout: JSON.stringify({
+        endpoint: "unix:///run/rex/server.sock",
+        session_id: null,
+        window_id: null,
+        block_id: null,
+      }),
+      truncated: false,
+    });
+    await expect(getLocalRexContext(exec, { ...env, REX_SESSION: undefined })).rejects.toThrow("no longer available");
   });
 
   it("uses the server's injected binary and pins the resolved local endpoint", async () => {

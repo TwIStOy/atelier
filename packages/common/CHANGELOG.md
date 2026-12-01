@@ -32,6 +32,7 @@
 
 ### Fixed
 
+- `getLocalRexContext` requires only `REX_BLOCK`. Rex sets that variable when it opens a terminal and does not guarantee `REX_SESSION`, so the session now comes from `rex whoami --json` and must still match `REX_SESSION` when Pi inherits it. Without it, `/canvas-open` reported "Run this command inside a Rex terminal." from inside a Rex pane.
 - `findComponentContext` no longer throws when its TUI root is unavailable during rendering; overlay-aware root discovery now ignores non-object roots.
 
 ### Removed

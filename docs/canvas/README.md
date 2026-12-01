@@ -14,7 +14,7 @@ Canvas serves HTML pages published by a Pi agent. Each Pi session has its own pa
 
 Install [terminal-browser](https://github.com/zenbu-labs/terminal-browser) on the machine running Pi and the Rex server. The Rex client must support Kitty graphics. A remote Rex GUI can display the preview: terminal-browser and Canvas run together on the server host and communicate through `127.0.0.1`.
 
-Pi must inherit both `REX_SESSION` and `REX_BLOCK`, and the Rex CLI must resolve the same session and block through a local Unix socket. `REX_SERVER` alone is insufficient. The command pins that endpoint and block so changes to the focused pane cannot redirect the split. Connections to a Rex server on another machine are rejected because its loopback address would not reach this Canvas server.
+Pi must inherit `REX_BLOCK`, and the Rex CLI must resolve that block and its session through a local Unix socket. `REX_SESSION` is optional: when Pi inherits it, it must match the session the server reports. `REX_SERVER` alone is insufficient. The command pins that endpoint and block so changes to the focused pane cannot redirect the split. Connections to a Rex server on another machine are rejected because its loopback address would not reach this Canvas server.
 
 In `/config` → **Canvas**, **Terminal Browser** accepts an executable name on Pi's PATH or an absolute executable path. It is not a shell command and does not accept additional arguments. The new browser process receives Pi's PATH so its launcher can resolve dependencies even when the Rex server has a minimal environment. **Port** and **Pages Directory** retain their existing roles.
 

@@ -36,22 +36,27 @@ export async function getLocalRexContext(
   exec: ExtensionAPI["exec"],
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<RexContext> {
-  const sessionId = env.REX_SESSION?.trim();
+  const sessionId = env.REX_SESSION?.trim() || undefined;
   const blockId = env.REX_BLOCK?.trim();
-  if (!sessionId || !blockId) throw new Error("Run this command inside a Rex terminal.");
+  if (!blockId) throw new Error("Run this command inside a Rex terminal.");
 
   const executable = findExecutable(env.REX_BIN_DIR ? join(env.REX_BIN_DIR, "rex") : "rex", env);
   if (!executable) throw new Error("Rex executable not found. Make rex available on PATH.");
 
   const serverArgs = env.REX_SERVER ? ["--server", env.REX_SERVER] : [];
   const identity = await runRexJson(exec, executable, [...serverArgs, "whoami", "--json"]);
-  if (identity.session_id !== sessionId || identity.block_id !== blockId) {
+  const resolvedSessionId = typeof identity.session_id === "string" ? identity.session_id : undefined;
+  if (
+    !resolvedSessionId ||
+    identity.block_id !== blockId ||
+    (sessionId !== undefined && resolvedSessionId !== sessionId)
+  ) {
     throw new Error("The current Rex session or pane is no longer available.");
   }
   if (typeof identity.endpoint !== "string" || !identity.endpoint.startsWith("unix:///")) {
     throw new Error("Connect to the Rex server on this host through its local Unix socket.");
   }
-  return { executable, endpoint: identity.endpoint, sessionId, blockId };
+  return { executable, endpoint: identity.endpoint, sessionId: resolvedSessionId, blockId };
 }
 
 export async function openRexPane(
