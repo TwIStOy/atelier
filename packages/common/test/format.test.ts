@@ -69,12 +69,60 @@ describe("fitSegmentsByPriority", () => {
     expect(out).toBe("hi | mid");
   });
 
+  test("never drops an important segment before shrinking a less important one", () => {
+    // "important | minor" = 17 > 10 -> "important" cannot shrink, so the
+    // lowest-priority "minor" is dropped, never the high-priority survivor.
+    const out = fitSegmentsByPriority([seg("important", 5), seg("minor", 0)], 10);
+    expect(out).toBe("important");
+  });
+
+  test("shrinks the lowest-priority segment before dropping any", () => {
+    const out = fitSegmentsByPriority([seg("core", 5), seg("secondary", 0)], 12);
+    expect(out).toBe("core | seco…");
+  });
+
+  test("swaps in compact forms before shrinking", () => {
+    const out = fitSegmentsByPriority([{ text: "~/work/repo", priority: 4, compactText: "repo" }, seg("stat", 1)], 11);
+    expect(out).toBe("repo | stat");
+  });
+
+  test("compacts the least important segment first in priority order", () => {
+    // 8 + 3 + 8 = 19 > 12: the priority-5 segment keeps its full form and
+    // the low-priority one is compacted instead.
+    const out = fitSegmentsByPriority(
+      [
+        { text: "aaaaaaaa", priority: 5, compactText: "a" },
+        { text: "bbbbbbbb", priority: 0, compactText: "b" },
+      ],
+      12,
+      { compactOrder: "priority" },
+    );
+    expect(out).toBe("aaaaaaaa | b");
+  });
+
+  test("ignores a compact form that is not smaller", () => {
+    const out = fitSegmentsByPriority([{ text: "ab", priority: 1, compactText: "abcdef" }, seg("cd", 0)], 5);
+    expect(out).toBe("ab");
+  });
+
   test("uses injected measure and truncate", () => {
     const out = fitSegmentsByPriority([seg("XYZ", 1)], 2, {
       measure: () => 10,
       truncate: (text, max) => `${text.slice(0, max)}!`,
     });
     expect(out).toBe("XY!");
+  });
+
+  test("honors per-segment truncate before the generic one", () => {
+    const out = fitSegmentsByPriority([seg("feature/nested-name", 1), seg("x", 0)], 8, {
+      truncate: (text, max) => text.slice(0, max),
+    });
+    expect(out).toBe("feature/");
+  });
+
+  test("terminates when a truncate refuses to shrink", () => {
+    const out = fitSegmentsByPriority([{ text: "aaaa", priority: 1 }, seg("bbbb", 0)], 3, { truncate: () => "nope" });
+    expect(out).toBe("nope");
   });
 
   test("returns empty for zero width or no segments", () => {

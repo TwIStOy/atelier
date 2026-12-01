@@ -77,6 +77,17 @@ export interface PrioritizedSegment {
   text: string;
   /** Higher values survive longer when the line must shrink. */
   priority: number;
+  /**
+   * Shorter form swapped in before any segment is truncated or dropped, in
+   * ascending priority order. Fitting uses it only when it actually narrows
+   * the segment: `measure(compactText)` must be smaller than `measure(text)`.
+   */
+  compactText?: string;
+  /**
+   * Segment-aware truncation replacing the generic one. To truncate the
+   * segment's own prefix (branch name, path) instead of its tail.
+   */
+  truncate?: (text: string, maxWidth: number, ellipsis: string) => string;
 }
 
 export interface SegmentFitOptions {
@@ -86,12 +97,33 @@ export interface SegmentFitOptions {
   measure?: (text: string) => number;
   /** Truncate a segment to a width. Defaults to {@link truncateDisplay}. */
   truncate?: (text: string, maxWidth: number, ellipsis: string) => string;
+  /**
+   * Order in which compact forms are tried. `"input"` (default) follows the
+   * display order, `"priority"` spends the shortest forms on the most
+   * important segments first.
+   */
+  compactOrder?: "input" | "priority";
+  /**
+   * Visible width of the gap between two surviving segments, which may differ
+   * from the separator width when a row renders its sides differently.
+   */
+  gapWidth?: (previousIndex: number, nextIndex: number) => number;
+}
+
+interface FitSlot {
+  index: number;
+  text: string;
+  compactText?: string;
+  priority: number;
+  truncate?: PrioritizedSegment["truncate"];
+  width: number;
 }
 
 /**
- * Join prioritized segments into a single line that fits `maxWidth`, dropping
- * the lowest-priority segments first and truncating the highest-priority
- * survivor only as a last resort. Display order follows the input order.
+ * Join prioritized segments into a single line that fits `maxWidth`. Segments
+ * are compacted first, then the lowest-priority ones are shrunk, then dropped,
+ * and only a lone survivor is hard-truncated. Display order follows the input
+ * order; dropped or shrunk slots come back as empty strings at their index.
  *
  * Provide `measure`/`truncate` when segments carry ANSI colors or wide (CJK)
  * characters — the defaults operate on raw character length.
@@ -108,21 +140,73 @@ export function fitSegmentsByPriority(
   const truncate = options?.truncate ?? truncateDisplay;
   const sepWidth = measure(separator);
 
-  const widthOf = (arr: readonly PrioritizedSegment[]) =>
-    arr.reduce((sum, seg, i) => sum + measure(seg.text) + (i > 0 ? sepWidth : 0), 0);
+  const items: FitSlot[] = segments.map((seg, index) => ({
+    index,
+    text: seg.text,
+    compactText: seg.compactText,
+    priority: seg.priority,
+    truncate: seg.truncate,
+    width: measure(seg.text),
+  }));
+  const totalWidth = () => {
+    const active = items.filter((item) => item.text !== "");
+    return active.reduce(
+      (width, item, position) =>
+        width +
+        item.width +
+        (position === 0 ? 0 : (options?.gapWidth?.(active[position - 1]!.index, item.index) ?? sepWidth)),
+      0,
+    );
+  };
 
-  const included = [...segments];
-  while (included.length > 1 && widthOf(included) > maxWidth) {
-    let dropAt = 0;
-    for (let i = 1; i < included.length; i++) {
-      if (included[i].priority < included[dropAt].priority) dropAt = i;
+  if (totalWidth() > maxWidth) {
+    const compactor =
+      options?.compactOrder === "priority"
+        ? (a: FitSlot, b: FitSlot) => a.priority - b.priority || a.index - b.index
+        : (a: FitSlot, b: FitSlot) => a.index - b.index;
+    for (const item of [...items].sort(compactor)) {
+      if (item.compactText === undefined) continue;
+      const compactWidth = measure(item.compactText);
+      if (compactWidth >= item.width) continue;
+      item.text = item.compactText;
+      item.width = compactWidth;
+      item.compactText = undefined;
+      if (totalWidth() <= maxWidth) break;
     }
-    included.splice(dropAt, 1);
   }
 
-  if (widthOf(included) <= maxWidth) {
-    return included.map((seg) => seg.text).join(separator);
+  // Shrink the least important segment that still has room to give. A pass
+  // that makes no progress drops the worst segment instead, so a `truncate`
+  // that cannot shrink its input can never spin here forever.
+  let previousWidth = Number.POSITIVE_INFINITY;
+  while (items.filter((item) => item.text !== "").length > 1 && totalWidth() > maxWidth) {
+    const active = items.filter((item) => item.text !== "");
+    const currentWidth = totalWidth();
+    const target = active.reduce((worst, item) => (item.priority < worst.priority ? item : worst));
+    const available = maxWidth - (currentWidth - target.width);
+    if (currentWidth >= previousWidth || available <= measure(ellipsis)) {
+      target.text = "";
+      target.width = 0;
+      continue;
+    }
+    if (available >= target.width) break;
+    previousWidth = currentWidth;
+    const shrunk = target.truncate
+      ? target.truncate(target.text, available, ellipsis)
+      : truncate(target.text, available, ellipsis);
+    target.text = shrunk;
+    target.width = measure(shrunk);
   }
 
-  return truncate(included[0].text, maxWidth, ellipsis);
+  const surviving = items.filter((item) => item.text !== "");
+  if (surviving.length === 1 && totalWidth() > maxWidth) {
+    const only = surviving[0]!;
+    only.text = only.truncate ? only.truncate(only.text, maxWidth, ellipsis) : truncate(only.text, maxWidth, ellipsis);
+    only.width = measure(only.text);
+  }
+
+  return items
+    .map((item) => item.text)
+    .filter((text) => text !== "")
+    .join(separator);
 }
