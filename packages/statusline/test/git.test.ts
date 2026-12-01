@@ -1,48 +1,30 @@
+import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { describe, expect, test } from "vitest";
-import { GitComponent, parseGitPorcelain } from "../src/components/git.ts";
+import {
+  emptyGitStatus,
+  GitComponent,
+  type GitStatus,
+  GitStatusReader,
+  isGitDirty,
+  parseGitPorcelain,
+  readGitStatus,
+} from "../src/components/git.ts";
+import { renderFooterLine } from "../src/footer.ts";
 
 function stripAnsi(s: string): string {
   return s.replace(/\x1b\[[0-9;]*m/g, "");
 }
 
-function fakeTheme(): {
-  fg: (_color: string, text: string) => string;
-} {
+function fakeTheme(): Theme {
   return {
     fg: (_color: string, text: string) => text,
-  };
+  } as unknown as Theme;
 }
 
-describe("GitComponent.render width contract", () => {
-  test("renders nothing when branch is unknown", () => {
-    const git = new GitComponent("/nonexistent");
-    expect(git.render(42, fakeTheme() as never)).toEqual([]);
-  });
-
-  test("never exceeds the given width for a long branch", async () => {
-    const git = new GitComponent(process.cwd());
-    await new Promise<void>((resolve) => {
-      git.bindRender(resolve);
-    });
-    for (const width of [80, 42, 30, 20, 12, 8, 5, 1]) {
-      const lines = git.render(width, fakeTheme() as never);
-      for (const line of lines) {
-        expect(visibleWidth(line)).toBeLessThanOrEqual(width);
-      }
-    }
-  });
-
-  test("uses ellipsis when truncating, keeps the marker", async () => {
-    const git = new GitComponent(process.cwd());
-    await new Promise<void>((resolve) => {
-      git.bindRender(resolve);
-    });
-    const lines = git.render(10, fakeTheme() as never);
-    const plain = stripAnsi(lines.join(""));
-    expect(plain).toMatch(/[✓✗]/);
-  });
-});
+function statusOf(overrides: Partial<GitStatus> = {}): GitStatus {
+  return { ...emptyGitStatus(), branch: "main", ...overrides };
+}
 
 describe("parseGitPorcelain", () => {
   test("parses clean branch with upstream", () => {
@@ -50,7 +32,7 @@ describe("parseGitPorcelain", () => {
     expect(s.branch).toBe("main");
     expect(s.ahead).toBe(0);
     expect(s.behind).toBe(0);
-    expect(s.staged + s.modified + s.untracked + s.conflicted).toBe(0);
+    expect(isGitDirty(s)).toBe(false);
   });
 
   test("parses ahead and behind", () => {
@@ -82,5 +64,137 @@ describe("parseGitPorcelain", () => {
     expect(s.untracked).toBe(1);
     expect(s.conflicted).toBe(1);
     expect(s.stashed).toBe(2);
+    expect(isGitDirty(s)).toBe(true);
+  });
+
+  test("counts renames and deletions", () => {
+    const s = parseGitPorcelain(["## main", "R  old.js -> new.js", " D removed.js"].join("\n"));
+    expect(s.renamed).toBe(1);
+    expect(s.deleted).toBe(1);
+    // A rename is not also a plain staged change.
+    expect(s.staged).toBe(0);
+  });
+
+  test("counts an unstaged deletion as deleted, not modified", () => {
+    const s = parseGitPorcelain(["## main", " D gone.js"].join("\n"));
+    expect(s.deleted).toBe(1);
+    expect(s.modified).toBe(0);
+  });
+
+  test("ignores malformed short lines", () => {
+    const s = parseGitPorcelain(["## main", "M"].join("\n"));
+    expect(isGitDirty(s)).toBe(false);
+  });
+});
+
+describe("readGitStatus", () => {
+  test("returns null outside a repository", async () => {
+    expect(await readGitStatus("/nonexistent")).toBeNull();
+  });
+
+  test("reads the current repository", async () => {
+    const status = await readGitStatus(process.cwd());
+    expect(status).not.toBeNull();
+    expect(typeof status?.branch === "string" || status?.detached === true).toBe(true);
+  });
+});
+
+describe("GitStatusReader", () => {
+  test("coalesces a burst of requests into at most one trailing read", async () => {
+    const reader = new GitStatusReader(0);
+    let reads = 0;
+    for (let i = 0; i < 3; i++) {
+      reader.request(process.cwd(), () => {
+        reads++;
+      });
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(reads).toBeGreaterThanOrEqual(1);
+    expect(reads).toBeLessThanOrEqual(2);
+  });
+
+  test("drops queued work after reset", async () => {
+    const reader = new GitStatusReader(50);
+    let reads = 0;
+    reader.request(process.cwd(), () => {
+      reads++;
+    });
+    reader.reset();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(reads).toBe(0);
+  });
+
+  test("keeps at least the minimum interval between reads", async () => {
+    const reader = new GitStatusReader(60);
+    const stamps: number[] = [];
+    const record = () => {
+      stamps.push(Date.now());
+    };
+    for (const wait of [100, 100, 150]) {
+      reader.request(process.cwd(), record);
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+    expect(stamps.length).toBe(3);
+    for (let i = 1; i < stamps.length; i++) {
+      expect(stamps[i]! - stamps[i - 1]!).toBeGreaterThanOrEqual(55);
+    }
+  });
+});
+
+describe("GitComponent", () => {
+  test("reports the current branch", async () => {
+    const git = new GitComponent(process.cwd());
+    await new Promise<void>((resolve) => {
+      git.bindRender(resolve);
+    });
+    expect(git.current).not.toBeNull();
+  });
+
+  test("ignores refreshes and late results after dispose", async () => {
+    const git = new GitComponent(process.cwd());
+    git.dispose();
+    git.refresh(true);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(git.current).toBeNull();
+  });
+});
+
+describe("footer git segment", () => {
+  test("renders branch, counters and marker", () => {
+    const [line] = renderFooterLine(80, fakeTheme(), statusOf({ modified: 2, untracked: 1 }), "↑1 ↓2", undefined);
+    expect(stripAnsi(line!)).toContain("main");
+    expect(stripAnsi(line!)).toContain("[!2 ?1]");
+    expect(stripAnsi(line!)).toContain("✗");
+    expect(stripAnsi(line!)).toContain("↑1 ↓2");
+  });
+
+  test("keeps counters and marker when the branch no longer fits", () => {
+    const width = 14;
+    const [line] = renderFooterLine(
+      width,
+      fakeTheme(),
+      statusOf({ branch: "feature/very-long-branch-name", modified: 3 }),
+      undefined,
+      undefined,
+    );
+    expect(visibleWidth(line!)).toBeLessThanOrEqual(width);
+    expect(stripAnsi(line!)).toContain("[!3]");
+    expect(stripAnsi(line!)).toContain("✗");
+    expect(stripAnsi(line!)).not.toContain("very-long-branch-name");
+  });
+
+  test("never exceeds the given width", () => {
+    const git = statusOf({ branch: "feature/nested/name", added: 0 } as Partial<GitStatus>);
+    for (const width of [80, 40, 24, 16, 10, 6, 3, 1]) {
+      for (const line of renderFooterLine(width, fakeTheme(), git, "↑12.3k ↓4.5k", "◆ 2 injections")) {
+        expect(visibleWidth(line)).toBeLessThanOrEqual(width);
+      }
+    }
+  });
+
+  test("drops extension statuses before the git segment", () => {
+    const [line] = renderFooterLine(12, fakeTheme(), statusOf(), "↑1 ↓2", "◆ 2");
+    expect(stripAnsi(line!)).toContain("✓");
+    expect(stripAnsi(line!)).not.toContain("◆");
   });
 });

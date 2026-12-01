@@ -2,8 +2,18 @@
 
 ## [Unreleased]
 
+### Added
+
+- Git segment counters: staged, modified, untracked, conflicted, renamed, deleted, stashed, and ahead/behind are now rendered as `[=2 ✕1 !3 »1 +2 ?4 $1 ↑2 ↓1]` before the branch name, and a detached HEAD shows its short commit hash.
+
 ### Changed
 
+- Git status is now refreshed by events instead of a 5 s poll: a serialized reader coalesces `agent_settled`, branch changes, and config changes into one trailing read with a 500 ms minimum interval, `git` commands time out after 2 s, and a session switch invalidates in-flight results. Commits made by tool calls appear at the end of the run instead of up to 5 s later, and idle sessions no longer re-read the working tree.
+- The footer packs by priority instead of dropping whole segments (`fitSegmentsByPriority` with `compactText`): the git segment shortens its branch name, then keeps only counters and the clean/dirty marker, before the token totals give way. Extension statuses are still dropped first.
+
+### Fixed
+
+- A burst of git refresh requests no longer discards the newer request while a read is in flight, so the footer cannot stay on a stale branch after a rapid sequence of tool calls.
 - Split `parseGitPorcelain` into per-entry helpers (branch header, ahead/behind, XY flags) to reduce function complexity; parsing behavior is unchanged.
 - `TokensComponent` no longer sums the entire session branch on every footer render: usage over finalized entries is kept as a prefix sum folded forward as new entries arrive (O(1) per frame after the first), the still-streaming last message's usage is read fresh so live totals keep updating, and a first-entry/anchor mismatch (tree switch, fork, head compaction) rebuilds the prefix once.
 

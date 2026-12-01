@@ -7,6 +7,7 @@ import {
   TurnTelemetryTracker,
 } from "@htwang-contrib/common/telemetry";
 import { loadConfig, registerStatuslineConfigItems } from "./config.ts";
+import type { FooterComponent } from "./footer.ts";
 import { makeFooter } from "./footer.ts";
 
 function modelRefOf(message: { role: string; provider?: string; model?: string }): TelemetryModelRef | null {
@@ -39,6 +40,7 @@ function usageOf(message: {
 export default function (pi: ExtensionAPI) {
   if (isExtensionDisabled("statusline")) return;
   const telemetry = new TurnTelemetryTracker();
+  let footer: FooterComponent | null = null;
 
   registerStatuslineConfigItems();
 
@@ -55,15 +57,31 @@ export default function (pi: ExtensionAPI) {
   pi.on("tool_execution_start", () => telemetry.onToolExecutionStart());
   pi.on("turn_end", () => telemetry.onTurnEnd());
   pi.on("agent_settled", (_event, ctx) => {
-    if (!loadConfig().telemetry) return;
-    const result = telemetry.endAgent();
-    if (!result) return;
-    const line = formatTurnTelemetry(result);
-    if (line) ctx.ui.notify(line, "info");
+    if (loadConfig().telemetry) {
+      const result = telemetry.endAgent();
+      if (result) {
+        const line = formatTurnTelemetry(result);
+        if (line) ctx.ui.notify(line, "info");
+      }
+    }
+    // Commits and branches change through tool calls, so the run's end is the
+    // moment the footer's git segment is most likely to be stale.
+    footer?.refreshGit?.();
   });
 
   pi.on("session_start", (_event, ctx) => {
+    footer = null;
     if (!ctx.hasUI) return;
-    ctx.ui.setFooter(makeFooter(ctx));
+    ctx.ui.setFooter((tui, theme, footerData) => {
+      const component = makeFooter(ctx)(tui, theme, footerData);
+      footer = component;
+      return component;
+    });
+  });
+
+  // A branch switch, fork, or /new replaces the session: drop the old read loop.
+  pi.on("session_shutdown", () => {
+    footer?.dispose?.();
+    footer = null;
   });
 }
