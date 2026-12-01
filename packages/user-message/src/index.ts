@@ -22,6 +22,7 @@ import {
   type MessageComplexityContext,
 } from "./complexity.ts";
 import { loadConfig, registerUserMessageConfigItems, setClassifierRegistry } from "./config.ts";
+import { patchSkillInvocationRender } from "./skill-rail.ts";
 import { installStickyPrompt } from "./sticky-prompt.ts";
 
 const PREFIX_MARKER = "▌ ";
@@ -226,6 +227,7 @@ export default function (pi: ExtensionAPI) {
   };
 
   patchUserMessageRender(getTheme, getThinkingLevel, getComplexity);
+  patchSkillInvocationRender(getTheme);
 
   pi.on("session_start", (_event, ctx) => {
     removeStickyPrompt?.();
@@ -249,6 +251,7 @@ export default function (pi: ExtensionAPI) {
       return { render: () => [], invalidate() {}, dispose };
     });
     patchUserMessageRender(getTheme, getThinkingLevel, getComplexity);
+    patchSkillInvocationRender(getTheme);
   });
 
   pi.on("message_start", (event, ctx) => {
@@ -312,5 +315,6 @@ export default function (pi: ExtensionAPI) {
   pi.on("before_agent_start", () => {
     activeThinkingLevel = pi.getThinkingLevel();
     patchUserMessageRender(getTheme, getThinkingLevel, getComplexity);
+    patchSkillInvocationRender(getTheme);
   });
 }
