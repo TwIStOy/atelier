@@ -37,6 +37,7 @@
     "./model-resolve": "./src/model-resolve.ts",
     "./rex": "./src/rex.ts",
     "./scroll-keys": "./src/scroll-keys.ts",
+    "./scroll-reveal": "./src/scroll-reveal.ts",
     "./session-cache": "./src/session-cache.ts",
     "./session-lifecycle": "./src/session-lifecycle.ts",
     "./side-call": "./src/side-call.ts",
