@@ -42,3 +42,75 @@ export function dispatchClick<T>(
   pick(target);
   return { handled: true };
 }
+
+/** SGR mouse report as the fullscreen TUI receives it, before pi decodes it. */
+export interface RawMouseEvent {
+  /** CB parameter: button in the low two bits, 32 set for motion, 64 for wheel. */
+  button: number;
+  x: number;
+  y: number;
+  release?: boolean;
+}
+
+export const CLICK_SLOP_CELLS = 1;
+
+export interface ClickSlopState {
+  press?: { x: number; y: number; dragging: boolean };
+}
+
+function isPrimaryButton(raw: RawMouseEvent): boolean {
+  const code = raw.button & 3;
+  // Terminals disagree on the release code: xterm and its followers report the
+  // left release as button 3, others repeat the button. pi accepts both.
+  return code === 0 || (raw.release === true && code === 3);
+}
+
+/**
+ * The mouse event pi should see, or `undefined` for a motion event to drop.
+ *
+ * pi synthesizes a `click` only when the press and the release land on the same
+ * cell, so a pointer that drifts across a cell edge while clicking (a trackpad
+ * press often does) starts a text selection instead. Within
+ * {\@link CLICK_SLOP_CELLS} of the press, motion events are dropped and the
+ * release is reported where the press was; a farther move is a drag, as before.
+ */
+export function applyClickSlop(raw: RawMouseEvent, state: ClickSlopState): RawMouseEvent | undefined {
+  const wheel = (raw.button & 64) !== 0;
+  const motion = (raw.button & 32) !== 0;
+  if (wheel || !isPrimaryButton(raw)) return raw;
+  if (!motion && !raw.release) {
+    state.press = { x: raw.x, y: raw.y, dragging: false };
+    return raw;
+  }
+  const press = state.press;
+  if (!press) return raw;
+  if (raw.release) state.press = undefined;
+  if (press.dragging) return raw;
+  const near = Math.abs(raw.x - press.x) <= CLICK_SLOP_CELLS && Math.abs(raw.y - press.y) <= CLICK_SLOP_CELLS;
+  if (!near) {
+    press.dragging = true;
+    return raw;
+  }
+  if (motion) return undefined;
+  return raw.x === press.x && raw.y === press.y ? raw : { ...raw, x: press.x, y: press.y };
+}
+
+const clickSlopPatched = new WeakSet<object>();
+
+/**
+ * Route every raw mouse event of a fullscreen TUI through {\@link applyClickSlop}.
+ * Other TUI modes have no mouse dispatch to patch; patching the same TUI twice
+ * is a no-op.
+ */
+export function patchTuiClickSlop(tui: unknown): void {
+  if (!tui || typeof tui !== "object" || clickSlopPatched.has(tui)) return;
+  const target = tui as { mode?: unknown; handleMouseEvent?: (raw: RawMouseEvent) => unknown };
+  if (target.mode !== "fullscreen" || typeof target.handleMouseEvent !== "function") return;
+  const original = target.handleMouseEvent;
+  const state: ClickSlopState = {};
+  target.handleMouseEvent = function (this: unknown, raw: RawMouseEvent) {
+    const adjusted = applyClickSlop(raw, state);
+    return adjusted === undefined ? undefined : original.call(this, adjusted);
+  };
+  clickSlopPatched.add(tui);
+}
