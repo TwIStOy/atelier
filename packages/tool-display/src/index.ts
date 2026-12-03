@@ -78,7 +78,9 @@ import { isExtensionDisabled } from "@htwang-contrib/common/extension-disable";
 import { patchTuiFrameEpoch } from "@htwang-contrib/common/frame-epoch";
 import { captureHostKeyText } from "@htwang-contrib/common/key-text";
 import { createLogger } from "@htwang-contrib/common/log";
+import { keepRowInPlace } from "@htwang-contrib/common/scroll-reveal";
 import { RAIL_SUBROW_INDENT, readRailTailSpacing } from "@htwang-contrib/common/tool-rail";
+import { patchTuiClickSlop } from "@htwang-contrib/common/tui-click";
 import { currentDeltaRenderVersion, setDeltaRenderInvalidator } from "./adapters/shared.ts";
 import {
   aggregateSubrowBodyWidth,
@@ -257,11 +259,13 @@ function patchToolExecutionRender(
   getTheme: () => Theme,
   registry: typeof globalToolDisplayRegistry,
   getHeaderAnnotation: (toolCallId: string) => string | undefined,
+  getTui: () => TUI | undefined,
 ) {
   const proto: any = ToolExecutionComponent.prototype;
   proto.__tdGetTheme = getTheme;
   proto.__tdRegistry = registry;
   proto.__tdGetHeaderAnnotation = getHeaderAnnotation;
+  proto.__tdGetTui = getTui;
 
   // The host injects its configured keybindings into each tool row's render
   // context; capture it once so collapsed/expanded hints show the real key.
@@ -548,7 +552,18 @@ function patchToolExecutionRender(
     | ((this: ToolExecutionPatchThis, event: PatchedMouseEvent) => unknown)
     | undefined;
 
-  function toggleAggregateGroup(leader: ToolExecutionPatchThis, members: ToolExecutionPatchThis[]): void {
+  // Every expansion keeps the clicked row where it is instead of letting the
+  // transcript follow its end past it.
+  function expand(component: ToolExecutionPatchThis, event: PatchedMouseEvent): void {
+    if (!component.expanded) keepRowInPlace(proto.__tdGetTui?.(), component, event.width ?? 0);
+    component.setExpanded(!component.expanded);
+  }
+
+  function toggleAggregateGroup(
+    leader: ToolExecutionPatchThis,
+    members: ToolExecutionPatchThis[],
+    event: PatchedMouseEvent,
+  ): void {
     if (isGroupExpanded(leader)) {
       setGroupExpanded(leader, false);
       for (const member of members) {
@@ -557,6 +572,7 @@ function patchToolExecutionRender(
       bumpRoleMutation();
       return;
     }
+    keepRowInPlace(proto.__tdGetTui?.(), leader, event.width ?? 0);
     setGroupExpanded(leader, true);
     bumpRoleMutation();
   }
@@ -567,7 +583,7 @@ function patchToolExecutionRender(
     event: PatchedMouseEvent,
   ): { handled: true } | undefined {
     if (role.role === "verb-leader") return handleLeaderClick(component, role, event);
-    return handleMemberClick(component, role);
+    return handleMemberClick(component, role, event);
   }
 
   function handleLeaderClick(
@@ -577,23 +593,27 @@ function patchToolExecutionRender(
   ): { handled: true } | undefined {
     const summaryY = component.__tdAggregateLeadingBlank === true ? 1 : 0;
     const y = event.y ?? 0;
-    if (role.groupExpanded && y > summaryY) return toggleExpandedWithResult(component);
+    if (role.groupExpanded && y > summaryY) return toggleExpandedWithResult(component, event);
     if (y < summaryY) return undefined;
-    toggleAggregateGroup(component, role.members);
+    toggleAggregateGroup(component, role.members, event);
     return { handled: true };
   }
 
   function handleMemberClick(
     component: ToolExecutionPatchThis,
     role: Extract<GroupRole, { role: "claimed" }>,
+    event: PatchedMouseEvent,
   ): { handled: true } | undefined {
     if (!role.groupExpanded) return undefined;
-    return toggleExpandedWithResult(component);
+    return toggleExpandedWithResult(component, event);
   }
 
-  function toggleExpandedWithResult(component: ToolExecutionPatchThis): { handled: true } | undefined {
+  function toggleExpandedWithResult(
+    component: ToolExecutionPatchThis,
+    event: PatchedMouseEvent,
+  ): { handled: true } | undefined {
     if (!component.expanded && !component.result) return undefined;
-    component.setExpanded(!component.expanded);
+    expand(component, event);
     return { handled: true };
   }
 
@@ -651,7 +671,7 @@ function patchToolExecutionRender(
     // heights no longer match our rendered lines. Finish unhandled left clicks ourselves,
     // mirroring the stock createResultRegion semantics.
     if (!component.result || event.type !== "click" || event.button !== "left") return undefined;
-    component.setExpanded(!component.expanded);
+    expand(component, event);
     return { handled: true };
   }
   proto.__tdPatched = true;
@@ -706,6 +726,9 @@ export default function (pi: ExtensionAPI) {
     ctx.ui.setWidget?.("tool-display:render-handle", (ui) => {
       tui = ui;
       patchTuiFrameEpoch(ui);
+      // One TUI-level patch serves every clickable row and overlay, including
+      // those of extensions that do not own a TUI handle.
+      patchTuiClickSlop(ui);
       setDeltaRenderInvalidator(() => {
         tui?.invalidate();
         tui?.requestRender();
@@ -716,7 +739,12 @@ export default function (pi: ExtensionAPI) {
       activeTheme = ctx.ui.theme;
     }
     refreshMcpTools(pi);
-    patchToolExecutionRender(() => activeTheme, globalToolDisplayRegistry, getHeaderAnnotation);
+    patchToolExecutionRender(
+      () => activeTheme,
+      globalToolDisplayRegistry,
+      getHeaderAnnotation,
+      () => tui,
+    );
   });
 
   pi.on("tool_call", (event, ctx) => {
@@ -751,6 +779,11 @@ export default function (pi: ExtensionAPI) {
   pi.on("before_agent_start", () => {
     if (!isTui) return;
     refreshMcpTools(pi);
-    patchToolExecutionRender(() => activeTheme, globalToolDisplayRegistry, getHeaderAnnotation);
+    patchToolExecutionRender(
+      () => activeTheme,
+      globalToolDisplayRegistry,
+      getHeaderAnnotation,
+      () => tui,
+    );
   });
 }

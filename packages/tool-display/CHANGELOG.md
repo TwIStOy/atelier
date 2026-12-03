@@ -12,6 +12,8 @@
 
 - A collapsed verb-group that is still running shows the call in progress under its summary (`Reading…`, then `⠋ Reading packages/a.ts:60-99` beneath it), so the sentence alone no longer hides which file is being read. The line follows the last streaming Member, goes away once it settles, and a click on it opens the group. While it is shown the header uses the run rail so the two lines read as one block.
 - Group summaries name a repeated subject with its count: three chunks of one file read `Read packages/a.ts ×3`, other files are counted next to it (`Read packages/a.ts ×2 + 1 file`). Adapters declare the subject through the optional `callSubject(args)`: `read` and `ls` use the path, `grep` and `glob` the pattern with its directory. A read's offset and limit do not make it a different subject.
+- Expanding a row by click keeps it where it was clicked (`keepRowInPlace` from common): the transcript stops following its end and, after the next layout pass, scrolls just far enough to show the expanded row without passing its first line. When the row still fits, the view keeps following the end.
+- Clicks tolerate a one-cell drift (`patchTuiClickSlop` from common, installed on the render-handle TUI): a trackpad press that crosses a cell edge expands the row instead of starting a text selection. The TUI-level patch covers tool rows, thinking rows and overlays alike.
 
 ### Changed
 
