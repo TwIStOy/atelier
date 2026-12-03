@@ -28,6 +28,11 @@ export const lsAdapter: ToolDisplayAdapter<LsArgs> = {
     return header;
   },
 
+  callSubject(args) {
+    const rawPath = typeof args.path === "string" ? args.path.trim() : "";
+    return rawPath ? shortenPath(rawPath) : ".";
+  },
+
   ...outputContentMethods((details) => {
     const n = entryCountFromDetails(details);
     if (typeof n !== "number") return undefined;

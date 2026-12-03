@@ -195,6 +195,7 @@ function aggregateMemberStates(members: ToolExecutionPatchThis[]) {
     toolName: member.toolName,
     isPartial: member.isPartial,
     isError: member.result?.isError === true,
+    subject: globalToolDisplayRegistry.get(member.toolName)?.callSubject?.(member.args),
   }));
 }
 

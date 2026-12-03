@@ -113,6 +113,41 @@ describe("aggregateSummary", () => {
     );
     expect(aggregateRuleFor("web_fetch")).toBeDefined();
   });
+
+  it("names a repeated subject with its count instead of counting it as several things", () => {
+    const a = { ...member("read"), subject: "packages/a.ts" };
+    expect(aggregateSummary([a, a, a])).toBe("Read packages/a.ts ×3");
+  });
+
+  it("counts what is left next to a repeated subject", () => {
+    const a = { ...member("read"), subject: "packages/a.ts" };
+    const b = { ...member("read"), subject: "packages/b.ts" };
+    expect(aggregateSummary([a, b, a])).toBe("Read packages/a.ts ×2 + 1 file");
+    expect(aggregateSummary([a, b, member("read"), a])).toBe("Read packages/a.ts ×2 + 2 files");
+  });
+
+  it("lists several repeated subjects in first-appearance order", () => {
+    const a = { ...member("read"), subject: "packages/a.ts" };
+    const b = { ...member("read"), subject: "packages/b.ts" };
+    expect(aggregateSummary([b, a, b, a])).toBe("Read packages/b.ts ×2, packages/a.ts ×2");
+  });
+
+  it("keeps the plain count when no subject repeats", () => {
+    const a = { ...member("read"), subject: "packages/a.ts" };
+    const b = { ...member("read"), subject: "packages/b.ts" };
+    expect(aggregateSummary([a, b])).toBe("Read 2 files");
+    expect(aggregateSummary([a])).toBe("Read 1 file");
+  });
+
+  it("applies subjects to every rule-registered kind", () => {
+    const search = { ...member("grep"), subject: "/TODO/ in src" };
+    expect(aggregateSummary([search, search])).toBe("Searched /TODO/ in src ×2");
+  });
+
+  it("still switches to the progressive phrase while a subject repeat is partial", () => {
+    const a = { ...member("read"), subject: "packages/a.ts" };
+    expect(aggregateSummary([a, { ...a, isPartial: true }])).toBe("Reading…");
+  });
 });
 
 describe("truncationSummary", () => {

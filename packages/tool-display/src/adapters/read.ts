@@ -64,4 +64,11 @@ export const readAdapter: ToolDisplayAdapter<ReadArgs> = {
     const startLine = args?.offset ?? 1;
     return renderContentWithLineNumbers(output, startLine, rawPath, theme, width);
   },
+
+  // A range does not make a read a different subject: three chunks of one
+  // file are that file read three times.
+  callSubject(args) {
+    const rawPath = args?.file_path ?? args?.path;
+    return typeof rawPath === "string" && rawPath ? shortenPath(rawPath) : undefined;
+  },
 };

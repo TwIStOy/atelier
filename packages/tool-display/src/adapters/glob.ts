@@ -25,6 +25,13 @@ export const globAdapter: ToolDisplayAdapter<GlobArgs> = {
     return header;
   },
 
+  callSubject(args) {
+    const pattern = typeof args.pattern === "string" ? args.pattern : "";
+    const pathRaw = typeof args.path === "string" ? args.path.trim() : "";
+    if (!pattern) return pathRaw ? shortenPath(pathRaw) : undefined;
+    return `"${pattern}"${pathRaw ? ` in ${shortenPath(pathRaw)}` : ""}`;
+  },
+
   ...outputContentMethods((details) => {
     const count = fileCountFromDetails(details);
     if (typeof count !== "number") return undefined;

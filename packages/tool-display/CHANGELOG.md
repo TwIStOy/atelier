@@ -11,6 +11,7 @@
 ### Added
 
 - A collapsed verb-group that is still running shows the call in progress under its summary (`Reading…`, then `⠋ Reading packages/a.ts:60-99` beneath it), so the sentence alone no longer hides which file is being read. The line follows the last streaming Member, goes away once it settles, and a click on it opens the group. While it is shown the header uses the run rail so the two lines read as one block.
+- Group summaries name a repeated subject with its count: three chunks of one file read `Read packages/a.ts ×3`, other files are counted next to it (`Read packages/a.ts ×2 + 1 file`). Adapters declare the subject through the optional `callSubject(args)`: `read` and `ls` use the path, `grep` and `glob` the pattern with its directory. A read's offset and limit do not make it a different subject.
 
 ### Changed
 

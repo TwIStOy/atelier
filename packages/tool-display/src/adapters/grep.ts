@@ -33,6 +33,13 @@ export const grepAdapter: ToolDisplayAdapter<GrepArgs> = {
     return header;
   },
 
+  callSubject(args) {
+    const pattern = typeof args.pattern === "string" ? args.pattern : "";
+    const pathRaw = typeof args.path === "string" ? args.path.trim() : "";
+    if (!pattern) return pathRaw ? shortenPath(pathRaw) : undefined;
+    return `/${pattern}/${pathRaw ? ` in ${shortenPath(pathRaw)}` : ""}`;
+  },
+
   ...outputContentMethods((details) => {
     const matches = matchCountFromDetails(details);
     if (typeof matches !== "number") return undefined;

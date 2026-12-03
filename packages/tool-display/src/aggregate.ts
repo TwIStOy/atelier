@@ -1,4 +1,5 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
+import type { AggregateRule } from "@htwang-contrib/common/aggregate-rules";
 import { aggregateRuleFor } from "@htwang-contrib/common/aggregate-rules";
 import {
   RAIL_BULLET_AGGREGATE,
@@ -14,6 +15,8 @@ export interface AggregateMemberState {
   toolName: string;
   isPartial: boolean;
   isError: boolean;
+  /** What the call targets (a path, a URL); calls of one kind that share it count as `subject ×N`. */
+  subject?: string;
 }
 
 /**
@@ -22,22 +25,47 @@ export interface AggregateMemberState {
  * progressive phrase. Members without an Aggregate Rule are skipped.
  */
 export function aggregateSummary(members: readonly AggregateMemberState[]): string {
-  const stats = new Map<string, { count: number; partial: boolean }>();
+  const kinds = new Map<string, AggregateMemberState[]>();
   for (const member of members) {
     if (aggregateRuleFor(member.toolName) === undefined) continue;
-    const entry = stats.get(member.toolName) ?? { count: 0, partial: false };
-    entry.count += 1;
-    if (member.isPartial) entry.partial = true;
-    stats.set(member.toolName, entry);
+    const list = kinds.get(member.toolName) ?? [];
+    list.push(member);
+    kinds.set(member.toolName, list);
   }
   const phrases: string[] = [];
-  for (const [toolName, entry] of stats) {
+  for (const [toolName, list] of kinds) {
     const rule = aggregateRuleFor(toolName);
     if (!rule) continue;
-    const noun = entry.count === 1 ? rule.singular : rule.plural;
-    phrases.push(entry.partial ? rule.progressive : `${rule.verb} ${entry.count} ${noun}`);
+    phrases.push(
+      list.some((member) => member.isPartial) ? rule.progressive : `${rule.verb} ${countPhrase(list, rule)}`,
+    );
   }
   return phrases.join(", ");
+}
+
+const REPEAT_MARKER = "\u00d7";
+
+/**
+ * `a.ts ×3 + 2 files`: repeated subjects are named with their count, what is
+ * left is counted. Without a repeat this is the plain `N files` count, so a
+ * group of different files never lists them.
+ */
+function countPhrase(list: readonly AggregateMemberState[], rule: AggregateRule): string {
+  const bySubject = new Map<string, number>();
+  let unnamed = 0;
+  for (const member of list) {
+    if (member.subject === undefined) unnamed++;
+    else bySubject.set(member.subject, (bySubject.get(member.subject) ?? 0) + 1);
+  }
+  const repeats: string[] = [];
+  let singles = unnamed;
+  for (const [subject, count] of bySubject) {
+    if (count > 1) repeats.push(`${subject} ${REPEAT_MARKER}${count}`);
+    else singles++;
+  }
+  if (repeats.length === 0) return `${list.length} ${list.length === 1 ? rule.singular : rule.plural}`;
+  const rest = singles === 0 ? "" : ` + ${singles} ${singles === 1 ? rule.singular : rule.plural}`;
+  return `${repeats.join(", ")}${rest}`;
 }
 
 const EDIT_BUCKET_TOOL_NAMES = new Set(["edit", "write", "apply_patch"]);

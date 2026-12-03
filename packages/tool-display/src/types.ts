@@ -56,4 +56,10 @@ export interface ToolDisplayAdapter<TArgs = Record<string, unknown>> {
     spinAt?: number,
   ): string[];
   formatExpandedContent(args: TArgs, output: string, theme: Theme, width: number, details?: unknown): string[];
+  /**
+   * Plain-text identity of what a call targets (a path, a URL). Calls of one
+   * tool that share it are phrased `subject ×N` in a group summary instead of
+   * being counted as N different things. `undefined` when the args do not say.
+   */
+  callSubject?(args: TArgs): string | undefined;
 }

@@ -52,6 +52,10 @@ _Avoid_: parent, header widget
 The last Member still streaming in a collapsed verb-group: calls run one at a time, so it is the one in progress. The Group leader draws its call as a subrow beneath the summary, so the header alone never hides which file is being read. The subrow goes away once it settles; in an expanded group every Member draws its own subrow instead.
 _Avoid_: pending member, running tool, current
 
+**Subject**:
+What a call targets, as plain text from the adapter's `callSubject(args)`: a path, or a pattern with its directory. Members of one kind that share a Subject are phrased `subject ×N` in the header instead of being counted as N different things; Members without one are only counted.
+_Avoid_: target, key, path
+
 **Truncation bucket**:
 The kind used to phrase a truncation header: bash calls are `commands`; edit, write, and apply_patch are `files`; anything else without an Aggregate Rule is unbucketed (`N more`). With verb-group off, registered names keep their Aggregate Rule phrasing instead of `Ran`/`Edited`.
 _Avoid_: Ran/Edited (header copy, not the concept)

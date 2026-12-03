@@ -218,6 +218,28 @@ describe("read-only tool aggregation", () => {
     expect(lines[0]).toBe("  ❙  ◈ Read 2 files");
   });
 
+  it("counts chunks of one file as that file times N, not as N files", () => {
+    activateExtension();
+    const root: FakeRoot = { children: [] };
+    const read1 = withResult(makeComponent("read", root, { path: "packages/a.ts", offset: 1, limit: 50 }));
+    const read2 = withResult(makeComponent("read", root, { path: "packages/a.ts", offset: 51, limit: 50 }));
+    const read3 = withResult(makeComponent("read", root, { path: "packages/a.ts", offset: 101 }));
+    root.children.push(read1, read2, read3);
+
+    expect(asPatched(read1).render(80)).toEqual(["", "  ❙  ◈ Read packages/a.ts ×3"]);
+  });
+
+  it("names a repeated file next to the other files of its group", () => {
+    activateExtension();
+    const root: FakeRoot = { children: [] };
+    const read1 = withResult(makeComponent("read", root, { path: "packages/a.ts" }));
+    const read2 = withResult(makeComponent("read", root, { path: "packages/b.ts" }));
+    const read3 = withResult(makeComponent("read", root, { path: "packages/a.ts", offset: 60 }));
+    root.children.push(read1, read2, read3);
+
+    expect(asPatched(read1).render(80)).toEqual(["", "  ❙  ◈ Read packages/a.ts ×2 + 1 file"]);
+  });
+
   it("truncates the aggregate line to the terminal width", () => {
     activateExtension();
     const root: FakeRoot = { children: [] };
