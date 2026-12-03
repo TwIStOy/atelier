@@ -97,8 +97,68 @@ describe("read-only tool aggregation", () => {
     root.children.push(grep1, read1);
 
     const lines = asPatched(grep1).render(80);
-    expect(lines.length).toBe(2);
-    expect(lines[1]).toMatch(new RegExp(`^  ❙  ${SPINNER_FRAME_CLASS} Searching…, Read 1 file$`));
+    expect(lines.length).toBe(3);
+    expect(lines[1]).toMatch(new RegExp(`^  ┃  ${SPINNER_FRAME_CLASS} Searching…, Read 1 file$`));
+  });
+
+  it("keeps the call in progress visible under a collapsed running group", () => {
+    activateExtension();
+    const root: FakeRoot = { children: [] };
+    const read1 = withResult(makeComponent("read", root, { path: "packages/a.ts" }));
+    const read2 = withResult(makeComponent("read", root, { path: "packages/b.ts" }));
+    const read3 = makeComponent("read", root, { path: "packages/c.ts", offset: 60, limit: 40 });
+    root.children.push(read1, read2, read3);
+
+    const leader = asPatched(read1);
+    const running = leader.render(80);
+    expect(running.length).toBe(3);
+    expect(running[1]).toMatch(new RegExp(`^  ┃  ${SPINNER_FRAME_CLASS} Reading…$`));
+    expect(running[2]).toMatch(new RegExp(`^  ┃     ${SPINNER_FRAME_CLASS} Reading packages/c.ts:60-99$`));
+    expect(asPatched(read2).render(80)).toEqual([]);
+    expect(asPatched(read3).render(80)).toEqual([]);
+
+    withResult(read3);
+    expect(leader.render(80)).toEqual(["", "  ❙  ◈ Read 3 files"]);
+
+    // A member that joins later takes over the active line, and a click on that
+    // line opens the group because it belongs to the leader's block.
+    const read4 = makeComponent("read", root, { path: "packages/d.ts" });
+    root.children.push(read4);
+    expect(leader.render(80).slice(2)).toEqual([
+      expect.stringMatching(new RegExp(`^  ┃     ${SPINNER_FRAME_CLASS} Reading packages/d.ts$`)),
+    ]);
+    expect(leader.handleMouse({ type: "click", button: "left", width: 80, y: 2 })).toEqual({ handled: true });
+    const expanded = leader.render(80);
+    expect(expanded[1]).toMatch(new RegExp(`^  ┃  ${SPINNER_FRAME_CLASS} Reading…$`));
+    expect(expanded.slice(2)).toEqual(["  ┃     ◆ Read packages/a.ts"]);
+  });
+
+  it("shows the leader's own call under the summary while it is the one running", () => {
+    activateExtension();
+    const root: FakeRoot = { children: [] };
+    const read1 = makeComponent("read", root, { path: "packages/a.ts" });
+    const read2 = withResult(makeComponent("read", root, { path: "packages/b.ts" }));
+    root.children.push(read1, read2);
+
+    const running = asPatched(read1).render(80);
+    expect(running.length).toBe(3);
+    expect(running[1]).toMatch(new RegExp(`^  ┃  ${SPINNER_FRAME_CLASS} Reading…$`));
+    expect(running[2]).toMatch(new RegExp(`^  ┃     ${SPINNER_FRAME_CLASS} Reading packages/a.ts$`));
+  });
+
+  it("keeps the active line within the terminal width", () => {
+    activateExtension();
+    const root: FakeRoot = { children: [] };
+    const longPath = "packages/very/deeply/nested/directory/structure/with/a/long/file/name.ts";
+    const read1 = makeComponent("read", root, { path: longPath, offset: 10, limit: 20 });
+    const read2 = withResult(makeComponent("read", root, { path: "packages/b.ts" }));
+    root.children.push(read1, read2);
+
+    for (const width of [80, 30, 12]) {
+      for (const line of asPatched(read1).render(width)) {
+        expect(visibleWidth(line)).toBeLessThanOrEqual(width);
+      }
+    }
   });
 
   it("recovers to the green aggregate line once every member completes", () => {
@@ -109,11 +169,12 @@ describe("read-only tool aggregation", () => {
     root.children.push(grep1, grep2);
 
     const streaming = asPatched(grep1).render(80);
-    expect(streaming[1]).toMatch(new RegExp(`^  ❙  ${SPINNER_FRAME_CLASS} Searching…$`));
+    expect(streaming[1]).toMatch(new RegExp(`^  ┃  ${SPINNER_FRAME_CLASS} Searching…$`));
+    expect(streaming[2]).toMatch(new RegExp(`^  ┃     ${SPINNER_FRAME_CLASS} Grep //$`));
 
     withResult(grep2);
     const caughtUp = asPatched(grep1).render(80);
-    expect(caughtUp[1]).toMatch(new RegExp(`^  ❙  ${SPINNER_FRAME_CLASS} Searching…$`));
+    expect(caughtUp[1]).toMatch(new RegExp(`^  ┃  ${SPINNER_FRAME_CLASS} Searching…$`));
 
     withResult(grep1);
     expect(asPatched(grep1).render(80)).toEqual(["", "  ❙  ◈ Searched 2 patterns"]);
@@ -141,7 +202,7 @@ describe("read-only tool aggregation", () => {
     replayRoot.children.push(r1, r2, r3);
     const replayed = asPatched(r1).render(80);
 
-    expect(streaming).toEqual(["", "  ❙  ⠿ Searching…, Read 2 files"]);
+    expect(streaming).toEqual(["", "  ┃  ⠿ Searching…, Read 2 files", "  ┃     ⠿ Grep //"]);
     expect(streamedFinal).toEqual(replayed);
   });
 

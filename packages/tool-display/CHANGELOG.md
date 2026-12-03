@@ -8,6 +8,10 @@
 - Collapsed `web_search` errors render `details.error` on the `└` line instead of the generic squashed tool output.
 - Fullscreen scrolling now shares visibility probes across grouping and spacing within each frame, so a preceding assistant or user boundary is rendered only once for both decisions. Hard-break region bounds are also cached for every contained tool, replacing per-tool boundary walks with one linear scan per region per frame. Unpatched renders without a frame epoch still probe directly, preserving thought-to-text updates between calls.
 
+### Added
+
+- A collapsed verb-group that is still running shows the call in progress under its summary (`Reading…`, then `⠋ Reading packages/a.ts:60-99` beneath it), so the sentence alone no longer hides which file is being read. The line follows the last streaming Member, goes away once it settles, and a click on it opens the group. While it is shown the header uses the run rail so the two lines read as one block.
+
 ### Changed
 
 - Extracted the layout-time grouping domain (verb-group / ThoughtMember / truncation scan, Region discovery with the hard-break probe, group expansion state, frame-scoped role/region memos, and the role cache-key signature) from `src/index.ts` and `src/render-cache.ts` into `src/grouping.ts`, exposing only `resolveGroupRole`, `groupRoleSummary`, `isGroupExpanded` / `setGroupExpanded`, `bumpRoleMutation`, and the `GroupRole` type; `render-cache.ts` keeps only render-side caches (state versions, render-lines slots, frame line counts, probe depth, text-output cache, render-env version). `bumpComponentState` no longer invalidates role memos as a side effect — the patched `updateDisplay` hook now bumps both the state version and the role mutation explicitly. Role-classification coverage moved from the extension-activation harness to direct `resolveGroupRole` unit tests (shared `test/helpers.ts` factory), with the memo-coherence tests re-expressed at the same seam; no behavior change.

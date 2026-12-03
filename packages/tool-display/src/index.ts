@@ -198,6 +198,14 @@ function aggregateMemberStates(members: ToolExecutionPatchThis[]) {
   }));
 }
 
+// Calls run one at a time, so the last member still streaming is the one in progress.
+function latestPartialMember(members: ToolExecutionPatchThis[]): ToolExecutionPatchThis | undefined {
+  for (let i = members.length - 1; i >= 0; i--) {
+    if (members[i]?.isPartial === true) return members[i];
+  }
+  return undefined;
+}
+
 function renderAggregateMemberSubrow(
   component: ToolExecutionPatchThis,
   theme: Theme,
@@ -349,12 +357,15 @@ function patchToolExecutionRender(
     previous: unknown,
     headerAnnotation: string | undefined,
   ): { finished?: string[]; prefix: string[] } {
+    // While a collapsed group runs, the call in progress stays visible beneath
+    // the summary: the sentence alone does not say which file is being read.
+    const active = groupRole.groupExpanded ? undefined : latestPartialMember(groupRole.members);
     const lines = renderAggregateLine(
       aggregateMemberStates(groupRole.members),
       theme,
       width,
       Date.now(),
-      groupRole.groupExpanded,
+      groupRole.groupExpanded || active !== undefined,
     );
     // Click routing must match the layout the TUI routed the event against, so the
     // separator state is captured at render time instead of being recomputed from the
@@ -362,6 +373,7 @@ function patchToolExecutionRender(
     component.__tdAggregateLeadingBlank =
       !(previous instanceof ToolExecutionComponent) && readRailTailSpacing(previous) === undefined;
     if (!groupRole.groupExpanded) {
+      if (active) lines.push(renderAggregateMemberSubrow(active, theme, width, proto.__tdRegistry, headerAnnotation));
       return { finished: applyGroupSpacing(lines, previous, true), prefix: [] };
     }
     if (!component.expanded) {
