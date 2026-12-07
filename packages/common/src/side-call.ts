@@ -1,9 +1,7 @@
-import type { AssistantMessage, Message, Model, StopReason } from "@earendil-works/pi-ai";
+import type { Api, AssistantMessage, Message, Model, StopReason } from "@earendil-works/pi-ai";
 import { completeSimple } from "@earendil-works/pi-ai/compat";
 import type { ModelRegistry } from "@earendil-works/pi-coding-agent";
 import { assistantMessageText } from "./message-text.ts";
-
-type AnyModel = Model<any>;
 
 export type SideCallResult =
   | {
@@ -16,7 +14,7 @@ export type SideCallResult =
   | { ok: false; aborted: true; stopReason: StopReason };
 
 export async function executeSideCall(opts: {
-  model: AnyModel;
+  model: Model<Api>;
   modelRegistry: ModelRegistry;
   systemPrompt: string;
   messages: Message[];

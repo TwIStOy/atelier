@@ -1,9 +1,7 @@
-import type { Message, Model } from "@earendil-works/pi-ai";
+import type { Api, Message, Model } from "@earendil-works/pi-ai";
 import type { ModelRegistry } from "@earendil-works/pi-coding-agent";
 import { createLogger } from "@htwang-contrib/common/log";
 import { executeSideCall, type SideCallResult } from "@htwang-contrib/common/side-call";
-
-type AnyModel = Model<any>;
 
 const logger = createLogger("compact-thinking");
 
@@ -31,7 +29,7 @@ export function parseThinkingSummary(rawAnswer: string): string {
 
 export async function summarizeThinking(opts: {
   thinkingText: string;
-  model: AnyModel;
+  model: Model<Api>;
   modelRegistry: ModelRegistry;
   signal: AbortSignal;
 }): Promise<string | undefined> {

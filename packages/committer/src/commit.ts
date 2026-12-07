@@ -1,4 +1,4 @@
-import type { Message, Model } from "@earendil-works/pi-ai";
+import type { Api, Message, Model } from "@earendil-works/pi-ai";
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import type { SideCallResult } from "@htwang-contrib/common/side-call";
 import { executeSideCall } from "@htwang-contrib/common/side-call";
@@ -18,10 +18,8 @@ import { GROUPING_PROMPT, GROUPING_RETRY_PROMPT, SINGLE_COMMIT_PROMPT } from "./
 import type { CommitterOverlayController, CommitterProgress } from "./widget.ts";
 import { showCommitterOverlay } from "./widget.ts";
 
-type AnyModel = Model<any>;
-
 type PreparationFailure = { status: "aborted" } | { status: "error"; message: string };
-type PreparationSuccess = { status: "ready"; repoRoot: string; model: AnyModel; diff: DiffResult };
+type PreparationSuccess = { status: "ready"; repoRoot: string; model: Model<Api>; diff: DiffResult };
 type Preparation = PreparationFailure | PreparationSuccess;
 
 export async function handleCommit(args: string, ctx: ExtensionCommandContext): Promise<void> {
@@ -122,7 +120,7 @@ async function prepareRun(
 
 async function prepareChanges(
   repoRoot: string,
-  model: AnyModel,
+  model: Model<Api>,
   progress: CommitterProgress,
   ctrl: CommitterOverlayController,
   signal: AbortSignal,
@@ -193,7 +191,7 @@ async function commitTracked(
 async function commitSingle(
   cwd: string,
   diffText: string,
-  model: AnyModel,
+  model: Model<Api>,
   ctx: ExtensionCommandContext,
   progress: CommitterProgress,
   ctrl: CommitterOverlayController,
@@ -250,7 +248,7 @@ async function commitSingle(
 async function commitGrouped(
   cwd: string,
   diffText: string,
-  model: AnyModel,
+  model: Model<Api>,
   ctx: ExtensionCommandContext,
   progress: CommitterProgress,
   ctrl: CommitterOverlayController,
@@ -340,7 +338,7 @@ function sanitizeGroups(groups: CommitGroup[], allFiles: string[]): CommitGroup[
 async function groupingWithRetry(
   diffText: string,
   allFiles: string[],
-  model: AnyModel,
+  model: Model<Api>,
   ctx: ExtensionCommandContext,
   progress: CommitterProgress,
   ctrl: CommitterOverlayController,

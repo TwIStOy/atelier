@@ -1,4 +1,4 @@
-import type { Model } from "@earendil-works/pi-ai";
+import type { Api, Model } from "@earendil-works/pi-ai";
 import type { ExtensionCommandContext, Theme } from "@earendil-works/pi-coding-agent";
 import {
   type Component,
@@ -10,8 +10,6 @@ import {
   truncateToWidth,
 } from "@earendil-works/pi-tui";
 
-type AnyModel = Model<any>;
-
 const OVERLAY_OPTIONS: OverlayOptions = {
   anchor: "bottom-center",
   width: "60%",
@@ -19,10 +17,10 @@ const OVERLAY_OPTIONS: OverlayOptions = {
   margin: { left: 0, right: 0, bottom: 0 },
 };
 
-type SelectResult = AnyModel | undefined;
+type SelectResult = Model<Api> | undefined;
 
 interface ModelEntry {
-  model: AnyModel;
+  model: Model<Api>;
   label: string;
   text: string;
 }
@@ -35,7 +33,7 @@ export class ModelSelectController implements Component {
   private readonly tui: TUI;
   private readonly theme: Theme;
   private readonly entries: ModelEntry[];
-  private readonly currentModel: AnyModel | undefined;
+  private readonly currentModel: Model<Api> | undefined;
   private readonly resolve: (result: SelectResult) => void;
   private readonly done: () => void;
 
@@ -43,7 +41,7 @@ export class ModelSelectController implements Component {
     tui: TUI,
     theme: Theme,
     entries: ModelEntry[],
-    currentModel: AnyModel | undefined,
+    currentModel: Model<Api> | undefined,
     resolve: (result: SelectResult) => void,
     done: () => void,
   ) {
@@ -59,7 +57,7 @@ export class ModelSelectController implements Component {
   static show(
     ctx: ExtensionCommandContext,
     models: ModelEntry[],
-    currentModel: AnyModel | undefined,
+    currentModel: Model<Api> | undefined,
     defaultIndex?: number,
   ): Promise<SelectResult> {
     return new Promise<SelectResult>((resolve) => {
@@ -252,7 +250,7 @@ export class ModelSelectController implements Component {
   }
 }
 
-export function buildModelEntries(models: AnyModel[]): ModelEntry[] {
+export function buildModelEntries(models: Model<Api>[]): ModelEntry[] {
   return models.map((m) => ({
     model: m,
     label: `${m.provider}/${m.id}`,

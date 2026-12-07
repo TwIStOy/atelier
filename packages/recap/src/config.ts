@@ -1,9 +1,7 @@
-import type { Model } from "@earendil-works/pi-ai";
+import type { Api, Model } from "@earendil-works/pi-ai";
 import type { ModelRegistry } from "@earendil-works/pi-coding-agent";
 import { type ExtensionConfigSchema, readConfig, registerConfigItems } from "@htwang-contrib/common/config";
 import { resolveModel } from "@htwang-contrib/common/model-resolve";
-
-type AnyModel = Model<any>;
 
 const CONFIG_ID = "recap";
 
@@ -70,7 +68,7 @@ export function registerRecapConfigItems(): void {
 }
 
 /** Resolves the configured recap model pattern against the registry; undefined falls back to the session model. */
-export function resolveRecapModel(registry: ModelRegistry, config: RecapConfig): AnyModel | undefined {
+export function resolveRecapModel(registry: ModelRegistry, config: RecapConfig): Model<Api> | undefined {
   if (!config.model) return undefined;
-  return (resolveModel(registry.getAvailable(), config.model) as AnyModel) ?? undefined;
+  return (resolveModel(registry.getAvailable(), config.model) as Model<Api>) ?? undefined;
 }

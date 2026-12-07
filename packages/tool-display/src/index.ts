@@ -255,13 +255,25 @@ function applyGroupSpacing(lines: string[], previous: unknown, ensureLeadingBlan
   return lines;
 }
 
+interface ToolExecutionPrototype {
+  __tdGetTheme?: () => Theme;
+  __tdRegistry: typeof globalToolDisplayRegistry;
+  __tdGetHeaderAnnotation?: (toolCallId: string) => string | undefined;
+  __tdGetTui?: () => TUI | undefined;
+  __tdPatched?: boolean;
+  setExpanded: (this: ToolExecutionPatchThis, expanded: boolean) => void;
+  updateDisplay?: (this: ToolExecutionPatchThis) => void;
+  render: (this: ToolExecutionPatchThis, width: number) => string[];
+  handleMouse?: (this: ToolExecutionPatchThis, event: PatchedMouseEvent) => unknown;
+}
+
 function patchToolExecutionRender(
   getTheme: () => Theme,
   registry: typeof globalToolDisplayRegistry,
   getHeaderAnnotation: (toolCallId: string) => string | undefined,
   getTui: () => TUI | undefined,
 ) {
-  const proto: any = ToolExecutionComponent.prototype;
+  const proto = ToolExecutionComponent.prototype as unknown as ToolExecutionPrototype;
   proto.__tdGetTheme = getTheme;
   proto.__tdRegistry = registry;
   proto.__tdGetHeaderAnnotation = getHeaderAnnotation;

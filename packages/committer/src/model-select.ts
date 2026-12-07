@@ -1,4 +1,4 @@
-import type { Model } from "@earendil-works/pi-ai";
+import type { Api, Model } from "@earendil-works/pi-ai";
 import type { ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { ExtensionConfigSchema } from "@htwang-contrib/common/config";
 import { readConfig, updateConfig } from "@htwang-contrib/common/config";
@@ -12,8 +12,6 @@ export interface CommitterConfig {
   maxDiffLengthSingle: number;
   maxGroupingRetries: number;
 }
-
-type AnyModel = Model<any>;
 
 const CONFIG_NAME = "committer";
 
@@ -35,24 +33,24 @@ function saveConfig(patch: Partial<CommitterConfig>): CommitterConfig {
   return updateConfig(CONFIG_NAME, CONFIG_SCHEMA, patch);
 }
 
-function getConfiguredModel(ctx: ExtensionContext): AnyModel | undefined {
+function getConfiguredModel(ctx: ExtensionContext): Model<Api> | undefined {
   const config = loadConfig();
   if (!config.model) return undefined;
   const models = ctx.modelRegistry.getAvailable();
-  return (resolveModel(models, config.model) as AnyModel | undefined) ?? undefined;
+  return (resolveModel(models, config.model) as Model<Api> | undefined) ?? undefined;
 }
 
-export async function selectModel(ctx: ExtensionCommandContext): Promise<AnyModel | undefined> {
+export async function selectModel(ctx: ExtensionCommandContext): Promise<Model<Api> | undefined> {
   const models = ctx.modelRegistry.getAvailable();
   if (models.length === 0) {
     ctx.ui.notify("No models available.", "warning");
     return undefined;
   }
 
-  const sessionModel = ctx.model as AnyModel | undefined;
-  const effectiveDefault = effectiveDefaultModel(models as AnyModel[], sessionModel);
+  const sessionModel = ctx.model as Model<Api> | undefined;
+  const effectiveDefault = effectiveDefaultModel(models as Model<Api>[], sessionModel);
 
-  const modelEntries = buildModelEntries(models as AnyModel[]);
+  const modelEntries = buildModelEntries(models as Model<Api>[]);
   const defaultIdx = defaultModelIndex(modelEntries, effectiveDefault);
 
   const result = await ModelSelectController.show(ctx, modelEntries, sessionModel, defaultIdx);
@@ -62,15 +60,15 @@ export async function selectModel(ctx: ExtensionCommandContext): Promise<AnyMode
   return result;
 }
 
-function effectiveDefaultModel(models: AnyModel[], sessionModel: AnyModel | undefined): AnyModel | undefined {
+function effectiveDefaultModel(models: Model<Api>[], sessionModel: Model<Api> | undefined): Model<Api> | undefined {
   const config = loadConfig();
-  const configuredModel = config.model ? (resolveModel(models, config.model) as AnyModel | undefined) : undefined;
+  const configuredModel = config.model ? (resolveModel(models, config.model) as Model<Api> | undefined) : undefined;
   return configuredModel ?? sessionModel;
 }
 
 function defaultModelIndex(
   modelEntries: ReturnType<typeof buildModelEntries>,
-  effectiveDefault: AnyModel | undefined,
+  effectiveDefault: Model<Api> | undefined,
 ): number {
   let defaultIdx = 0;
   if (!effectiveDefault) return defaultIdx;
@@ -81,12 +79,12 @@ function defaultModelIndex(
   return defaultIdx;
 }
 
-function saveSelectedModel(ctx: ExtensionCommandContext, result: AnyModel): void {
+function saveSelectedModel(ctx: ExtensionCommandContext, result: Model<Api>): void {
   saveConfig({ model: `${result.provider}/${result.id}` });
   ctx.ui.notify(`Commit model: ${result.provider}/${result.id}`, "info");
 }
 
-export function resolveCommitModel(ctx: ExtensionContext): AnyModel | undefined {
+export function resolveCommitModel(ctx: ExtensionContext): Model<Api> | undefined {
   const selected = getConfiguredModel(ctx);
-  return selected ?? (ctx.model as AnyModel | undefined);
+  return selected ?? (ctx.model as Model<Api> | undefined);
 }
