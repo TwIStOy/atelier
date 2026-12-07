@@ -31,7 +31,7 @@ abstract class CachedThinkingPreview implements Component {
   protected text: string;
   protected style: (text: string) => string;
   private cachedWidth = -1;
-  private cachedLines: string[] | undefined;
+  private cachedLines: readonly string[] | undefined;
 
   constructor(heading: string, text: string, style: (text: string) => string) {
     this.heading = heading;
@@ -39,7 +39,7 @@ abstract class CachedThinkingPreview implements Component {
     this.style = style;
   }
 
-  render(width: number): string[] {
+  render(width: number): readonly string[] {
     if (this.cachedLines !== undefined && width === this.cachedWidth) return this.cachedLines;
 
     const lines = this.wrapBodyText(width);
@@ -50,7 +50,7 @@ abstract class CachedThinkingPreview implements Component {
     return result;
   }
 
-  protected wrapBodyText(width: number): string[] {
+  protected wrapBodyText(width: number): readonly string[] {
     return new Text(this.style(this.text), 0, 0).render(width);
   }
 
@@ -60,7 +60,7 @@ abstract class CachedThinkingPreview implements Component {
   }
 
   protected abstract headingText(): string;
-  protected abstract compose(heading: string[], lines: string[]): string[];
+  protected abstract compose(heading: readonly string[], lines: readonly string[]): readonly string[];
 }
 
 export class ActiveThinkingPreview extends CachedThinkingPreview {
@@ -80,13 +80,13 @@ export class ActiveThinkingPreview extends CachedThinkingPreview {
   // included), so wrapping a suffix of the source lines yields the same tail
   // while keeping animation-tick renders O(preview) instead of O(total thinking
   // length).
-  protected override wrapBodyText(width: number): string[] {
+  protected override wrapBodyText(width: number): readonly string[] {
     const tail = lastLinesSuffix(this.text, this.previewLines);
     if (tail === undefined) return super.wrapBodyText(width);
     return new Text(this.style(tail), 0, 0).render(width);
   }
 
-  protected compose(heading: string[], lines: string[]): string[] {
+  protected compose(heading: readonly string[], lines: readonly string[]): readonly string[] {
     return [...heading, ...lines.slice(-this.previewLines)];
   }
 }
@@ -112,7 +112,7 @@ export class StrictThinkingPreview extends CachedThinkingPreview {
     return this.heading + this.style(" ... (click to collapse)");
   }
 
-  protected compose(heading: string[], lines: string[]): string[] {
+  protected compose(heading: readonly string[], lines: readonly string[]): readonly string[] {
     return [...heading, "", ...lines];
   }
 }

@@ -191,7 +191,7 @@ describe("QuestionnaireSession — external editor wiring", () => {
 });
 
 describe("QuestionnaireSession — multiline custom answer editing", () => {
-  const renderRows = (session: QuestionnaireSession): string[] => session.component.render(120);
+  const renderRows = (session: QuestionnaireSession): readonly string[] => session.component.render(120);
   const rowOf = (rows: readonly string[], needle: string): number => rows.findIndex((r) => r.includes(needle));
   /** The draft renders as two separate rows iff newlines survived: `ab` strictly above `cd`. */
   const expectTwoLineDraft = (session: QuestionnaireSession): void => {

@@ -11,6 +11,7 @@
 
 ### Fixed
 
+- Thinking previews keep `Text.render` output as `readonly string[]`. pi-tui 1.6 may return a cached line array, and the preview cache stores that array instead of copying it into a mutable one.
 - Animation-driven content rebuilds now reuse assistant-text `Markdown` components and preserve their parse, block, and same-width render caches when the source is unchanged. Changed text still invalidates through `setText`, and output-padding or Markdown-theme changes discard the reusable slots.
 
 ### Removed

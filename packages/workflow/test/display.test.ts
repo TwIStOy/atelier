@@ -21,7 +21,7 @@ const TAG_THEME = {
   bold: (text: string) => `<b>${text}</b>`,
 } as unknown as Theme;
 
-function makeMockWidgetUi(calls: Array<string[] | undefined>) {
+function makeMockWidgetUi(calls: Array<readonly string[] | undefined>) {
   return {
     setWidget: (_key: string, content: WidgetFactory | undefined, _options?: { placement?: string }) => {
       if (content === undefined) {
@@ -135,7 +135,7 @@ describe("createWidgetWorkflowDisplay", () => {
   });
 
   it("pushes lines to the widget and clears after finish delay", () => {
-    const calls: Array<string[] | undefined> = [];
+    const calls: Array<readonly string[] | undefined> = [];
     const ui = makeMockWidgetUi(calls);
     const display = createWidgetWorkflowDisplay(ui);
     display.update(snapshot());
@@ -150,7 +150,7 @@ describe("createWidgetWorkflowDisplay", () => {
   });
 
   it("throttles rapid updates with a trailing call", () => {
-    const calls: Array<string[] | undefined> = [];
+    const calls: Array<readonly string[] | undefined> = [];
     const ui = makeMockWidgetUi(calls);
     const display = createWidgetWorkflowDisplay(ui);
     display.update(snapshot({ name: "first" }));
@@ -163,7 +163,7 @@ describe("createWidgetWorkflowDisplay", () => {
   });
 
   it("re-renders at the spinner frame rate while running and stops after finish", () => {
-    const calls: Array<string[] | undefined> = [];
+    const calls: Array<readonly string[] | undefined> = [];
     const ui = makeMockWidgetUi(calls);
     const display = createWidgetWorkflowDisplay(ui);
     display.update(snapshot());
@@ -179,7 +179,7 @@ describe("createWidgetWorkflowDisplay", () => {
   });
 
   it("does not tick when the run already ended", () => {
-    const calls: Array<string[] | undefined> = [];
+    const calls: Array<readonly string[] | undefined> = [];
     const ui = makeMockWidgetUi(calls);
     const display = createWidgetWorkflowDisplay(ui);
     display.update(snapshot({ status: "done" }));

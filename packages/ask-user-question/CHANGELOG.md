@@ -12,6 +12,10 @@
 - Trimmed the `ask_user_question` prompt guidelines to the two invocation-policy bullets (ask when underspecified; do not stack back-to-back calls). The removed bullets restated the options format and multiSelect/preview mechanics that the tool description and parameter schema descriptions already carry verbatim in the API tools field.
 - The questionnaire modal now passes `blocked: { kind: "question", message }` to its editor-slot `ctx.ui.custom()`, so terminals supporting pi's OSC 7501 program status show the session as waiting for input (message: the question header for a single question, `Answer N questions` otherwise). Requires pi 1.5.0; earlier versions ignore the option.
 
+### Fixed
+
+- The dialog and questionnaire session forward `Container.render` as `readonly string[]`, matching pi-tui 1.6. Overflow markers still edit a sliced copy, not the cached lines.
+
 ### Removed
 
 - The paired `ask_user_question:blocked` emit around the questionnaire, after removal of its only consumer, the `moshi-hooks-extra` extension. The modal is still bracketed by `MODAL_ACTIVE_EVENT` with `true`/`false`, including cancel and UI-throw paths.

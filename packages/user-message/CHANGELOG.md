@@ -11,6 +11,8 @@
 
 ### Fixed
 
+- The patched `UserMessageComponent` and skill-rail renders return `readonly string[]`, so the host component's cached lines from pi-tui 1.6 are not typed as a mutable array.
+- Sticky prompts locate user messages from each `Container`'s already-rendered child lines. pi-tui 1.6 lays a container out as one box and no longer publishes `mouseLayout`, so the old walker found no prompt and left the scrolled transcript in the pin rows. Reading the render cache keeps an unchanged reply from rendering again on the pin pass.
 - User-message rendering now caches lines by content, width, theme, thinking color, and complexity label, with component invalidation clearing the entry. Fullscreen scrolling no longer reparses every user message's Markdown on every frame, while asynchronous annotations and width changes still re-render correctly.
 
 ## [0.7.0] - 2026-10-30
