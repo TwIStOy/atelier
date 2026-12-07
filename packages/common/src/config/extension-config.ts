@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { getGlobalState } from "../global-state.ts";
 
 export interface ExtensionConfigSchema<T> {
   defaults: T;
@@ -14,22 +15,28 @@ function configPath(): string {
   return join(base, "extensions.json");
 }
 
-let configFileVersion = 0;
-let configStatCheckedAtMs = 0;
-// `data: undefined` marks a stat'd-but-absent (or unparseable) file, so the
-// missing-file case is also cached instead of re-statting on every read.
 type ConfigFileCacheEntry = { path: string; mtimeMs: number; size: number; data: ConfigFile | undefined };
-let configFileCache: ConfigFileCacheEntry | undefined;
 
-// Render paths call readConfig() per tool row per frame; stat the file at most
-// once per window. In-process writes refresh the cache directly, so the TTL only
-// delays observing edits made by other processes (imperceptible for humans).
+interface ConfigCacheState {
+  version: number;
+  statCheckedAtMs: number;
+  cache: ConfigFileCacheEntry | undefined;
+}
+
+const CONFIG_CACHE_STATE_KEY = "htwang-contrib-common:extension-config-cache";
+
+function configCacheState(): ConfigCacheState {
+  return getGlobalState(CONFIG_CACHE_STATE_KEY, () => ({
+    version: 0,
+    statCheckedAtMs: 0,
+    cache: undefined,
+  }));
+}
+
 export const CONFIG_STAT_TTL_MS = 500;
 
-// Bumped on every in-process write and whenever an on-disk change is observed,
-// so render paths can key caches on config state without re-reading the file.
 export function getConfigFileVersion(): number {
-  return configFileVersion;
+  return configCacheState().version;
 }
 
 function statConfigFile(path: string): { mtimeMs: number; size: number } | undefined {
@@ -67,16 +74,17 @@ function buildCacheEntry(path: string, stat: { mtimeMs: number; size: number } |
 function readConfigFile(): ConfigFile {
   const path = configPath();
   const now = Date.now();
-  const cached = configFileCache;
-  if (cached !== undefined && cached.path === path && now - configStatCheckedAtMs < CONFIG_STAT_TTL_MS) {
+  const state = configCacheState();
+  const cached = state.cache;
+  if (cached !== undefined && cached.path === path && now - state.statCheckedAtMs < CONFIG_STAT_TTL_MS) {
     return cached.data ?? {};
   }
-  configStatCheckedAtMs = now;
+  state.statCheckedAtMs = now;
   const stat = statConfigFile(path);
   if (statMatchesCache(cached, path, stat)) return cached?.data ?? {};
-  configFileVersion++;
+  state.version++;
   const entry = buildCacheEntry(path, stat);
-  configFileCache = entry;
+  state.cache = entry;
   return entry.data ?? {};
 }
 
@@ -93,14 +101,15 @@ function writeConfigFile(data: ConfigFile): void {
   const tmp = `${path}.tmp.${process.pid}.${Date.now()}`;
   writeFileSync(tmp, `${JSON.stringify(data, null, 2)}\n`, "utf8");
   renameSync(tmp, path);
-  configStatCheckedAtMs = Date.now();
+  const state = configCacheState();
+  state.statCheckedAtMs = Date.now();
   try {
     const st = statSync(path);
-    configFileCache = { path, mtimeMs: st.mtimeMs, size: st.size, data };
+    state.cache = { path, mtimeMs: st.mtimeMs, size: st.size, data };
   } catch {
-    configFileCache = undefined;
+    state.cache = undefined;
   }
-  configFileVersion++;
+  state.version++;
 }
 
 export function readConfig<T>(extensionId: string, schema: ExtensionConfigSchema<T>): T {

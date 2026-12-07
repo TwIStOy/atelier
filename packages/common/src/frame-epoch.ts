@@ -1,22 +1,32 @@
-const epochPatchedTuis = new WeakSet<object>();
-let frameEpoch = 0;
+import { getGlobalState } from "./global-state.ts";
 
-export function currentFrameEpoch(): number {
-  return frameEpoch;
+interface FrameEpochState {
+  epoch: number;
+  patchedTuis: WeakSet<object>;
 }
 
-// One bump per rendered frame, driven by the TUI's doRender. Within a frame no
-// component state changes, so frame-scoped memos need no finer invalidation.
-// The counter is shared across extensions so several frame-scoped caches key on
-// one number; patching the same TUI instance twice is a no-op.
+const STATE_KEY = "htwang-contrib-common:frame-epoch";
+
+function frameEpochState(): FrameEpochState {
+  return getGlobalState(STATE_KEY, () => ({
+    epoch: 0,
+    patchedTuis: new WeakSet<object>(),
+  }));
+}
+
+export function currentFrameEpoch(): number {
+  return frameEpochState().epoch;
+}
+
 export function patchTuiFrameEpoch(tui: unknown): void {
-  if (!tui || typeof tui !== "object" || epochPatchedTuis.has(tui)) return;
+  const state = frameEpochState();
+  if (!tui || typeof tui !== "object" || state.patchedTuis.has(tui)) return;
   const target = tui as { doRender?: unknown };
   if (typeof target.doRender !== "function") return;
   const original = target.doRender as (this: unknown) => void;
   target.doRender = function (this: unknown) {
-    frameEpoch++;
+    state.epoch++;
     original.call(this);
   };
-  epochPatchedTuis.add(tui);
+  state.patchedTuis.add(tui);
 }

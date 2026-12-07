@@ -50,17 +50,25 @@ interface FrameSiblingIndex {
   index: Map<object, ComponentSiblingContext>;
 }
 
-const frameSiblingIndexes = new WeakMap<object, FrameSiblingIndex>();
+interface ComponentTreeCaches {
+  frameSiblingIndexes: WeakMap<object, FrameSiblingIndex>;
+  componentVisibilityCache: WeakMap<object, ComponentVisibilityCacheEntry>;
+}
 
-// Sibling lookups are requested per component per frame; indexing the tree once
-// per frame turns N lookups from N full-tree walks into one walk plus O(1) hits.
-// Targets attached after the index was built (mid-frame tree mutation) fall back
-// to the direct walk, preserving findComponentContext semantics. An unpatched
-// TUI (epoch 0, e.g. unit tests) skips the cache entirely.
+const COMPONENT_TREE_CACHES_KEY = "htwang-contrib-common:component-tree-caches";
+
+function componentTreeCaches(): ComponentTreeCaches {
+  return getGlobalState(COMPONENT_TREE_CACHES_KEY, () => ({
+    frameSiblingIndexes: new WeakMap<object, FrameSiblingIndex>(),
+    componentVisibilityCache: new WeakMap<object, ComponentVisibilityCacheEntry>(),
+  }));
+}
+
 export function findComponentContextInFrame(root: unknown, target: object): ComponentSiblingContext | undefined {
   if (!root || typeof root !== "object") return undefined;
   const epoch = currentFrameEpoch();
   if (epoch <= 0) return findComponentContext(root, target);
+  const { frameSiblingIndexes } = componentTreeCaches();
   let entry = frameSiblingIndexes.get(root);
   if (!entry || entry.epoch !== epoch) {
     entry = { epoch, index: new Map() };
@@ -95,8 +103,6 @@ interface ComponentVisibilityCacheEntry {
   visible: boolean;
 }
 
-const componentVisibilityCache = new WeakMap<object, ComponentVisibilityCacheEntry>();
-
 export function componentRendersLines(component: unknown, width: number): boolean {
   if (typeof width !== "number" || width <= 0) return true;
   if (!component || typeof component !== "object") return false;
@@ -105,6 +111,7 @@ export function componentRendersLines(component: unknown, width: number): boolea
   const probe = getGlobalState(COMPONENT_RENDERS_LINES_PROBE_KEY, () => ({ depth: 0 }));
   if (probe.depth > 0) return true;
   const epoch = currentFrameEpoch();
+  const { componentVisibilityCache } = componentTreeCaches();
   const cached = componentVisibilityCache.get(component);
   if (epoch > 0 && cached?.epoch === epoch && cached.width === width) return cached.visible;
   probe.depth++;
