@@ -32,15 +32,27 @@ export class ModelSelectController implements Component {
   private cursorIndex = 0;
   private filtered: ModelEntry[] = [];
   private scrollOffset = 0;
+  private readonly tui: TUI;
+  private readonly theme: Theme;
+  private readonly entries: ModelEntry[];
+  private readonly currentModel: AnyModel | undefined;
+  private readonly resolve: (result: SelectResult) => void;
+  private readonly done: () => void;
 
   private constructor(
-    private readonly tui: TUI,
-    private readonly theme: Theme,
-    private readonly entries: ModelEntry[],
-    private readonly currentModel: AnyModel | undefined,
-    private readonly resolve: (result: SelectResult) => void,
-    private readonly done: () => void,
+    tui: TUI,
+    theme: Theme,
+    entries: ModelEntry[],
+    currentModel: AnyModel | undefined,
+    resolve: (result: SelectResult) => void,
+    done: () => void,
   ) {
+    this.tui = tui;
+    this.theme = theme;
+    this.entries = entries;
+    this.currentModel = currentModel;
+    this.resolve = resolve;
+    this.done = done;
     this.filtered = entries;
   }
 

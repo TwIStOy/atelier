@@ -36,8 +36,11 @@ export class TokenSpeedEngine {
   private _windowStartIndex = 0;
   private _countedUsageOutput = 0;
   private _lastStableTokS = 0;
+  private _config: SpeedConfig;
 
-  constructor(private _config: SpeedConfig) {}
+  constructor(config: SpeedConfig) {
+    this._config = config;
+  }
 
   updateConfig(config: SpeedConfig): void {
     this._config = config;

@@ -160,7 +160,11 @@ export function buildSubagentConversation(
 }
 
 class Spacer implements Component {
-  constructor(private readonly rows: number) {}
+  private readonly rows: number;
+
+  constructor(rows: number) {
+    this.rows = rows;
+  }
   invalidate(): void {}
   render(): string[] {
     return Array.from({ length: this.rows }, () => "");

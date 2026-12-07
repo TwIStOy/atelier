@@ -65,8 +65,10 @@ export class SubagentViewerOverlay implements Component {
   private stickToBottom = true;
   private lastMaxScroll = 0;
   private layout: ViewerLayout | null = null;
+  private readonly params: SubagentViewerParams;
 
-  constructor(private readonly params: SubagentViewerParams) {
+  constructor(params: SubagentViewerParams) {
+    this.params = params;
     this.currentIndex = Math.max(0, Math.min(params.initialIndex, params.runs.length - 1));
     this.body = this.rebuildBody();
     this.children.push(this.body);

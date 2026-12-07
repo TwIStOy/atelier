@@ -54,14 +54,18 @@ export interface CommitterProgress {
 export class CommitterOverlayController implements Component {
   private scrollOffset = 0;
   private spinner: SpinnerTimer;
+  private readonly tui: TUI;
+  private readonly theme: Theme;
+  private readonly progress: CommitterProgress;
+  private readonly controller: AbortController;
+  private readonly done: () => void;
 
-  constructor(
-    private readonly tui: TUI,
-    private readonly theme: Theme,
-    private readonly progress: CommitterProgress,
-    private readonly controller: AbortController,
-    private readonly done: () => void,
-  ) {
+  constructor(tui: TUI, theme: Theme, progress: CommitterProgress, controller: AbortController, done: () => void) {
+    this.tui = tui;
+    this.theme = theme;
+    this.progress = progress;
+    this.controller = controller;
+    this.done = done;
     this.spinner = new SpinnerTimer(() => this.tui.requestRender());
     this.spinner.start();
   }

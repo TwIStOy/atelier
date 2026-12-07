@@ -34,7 +34,11 @@ export interface RuncatIndicatorClock {
 const REAL_NOW = () => Date.now();
 
 class RealScheduleHandle implements RuncatIndicatorScheduleHandle {
-  constructor(private readonly id: ReturnType<typeof setTimeout>) {}
+  private readonly id: ReturnType<typeof setTimeout>;
+
+  constructor(id: ReturnType<typeof setTimeout>) {
+    this.id = id;
+  }
   cancel(): void {
     clearTimeout(this.id);
   }

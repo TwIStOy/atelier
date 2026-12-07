@@ -6,7 +6,10 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@earendil-works/pi-tui", async (orig) => {
   const actual = (await orig()) as Record<string, unknown>;
   class FakeMarkdown {
-    constructor(public text: string) {}
+    text: string;
+    constructor(text: string) {
+      this.text = text;
+    }
     render(width: number): string[] {
       return [`MD[${width}]:${this.text.slice(0, Math.max(0, width - 4))}`];
     }

@@ -168,8 +168,11 @@ function stopUiTicker(state: TickerState): void {
 class ThrottledPush {
   private lastPush = 0;
   private trailing: ReturnType<typeof setTimeout> | undefined;
+  private readonly emit: (snapshot: WorkflowSnapshot) => void;
 
-  constructor(private readonly emit: (snapshot: WorkflowSnapshot) => void) {}
+  constructor(emit: (snapshot: WorkflowSnapshot) => void) {
+    this.emit = emit;
+  }
 
   push(snapshot: WorkflowSnapshot): void {
     this.emit(snapshot);
