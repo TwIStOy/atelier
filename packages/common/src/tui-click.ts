@@ -1,4 +1,5 @@
 import type { TuiMouseEvent, TuiMouseEventResult } from "@earendil-works/pi-tui";
+import { getGlobalState } from "./global-state.ts";
 
 /** Column range `[start, end)` within one rendered row that resolves to `target`. */
 export interface ClickSpan<T> {
@@ -95,15 +96,11 @@ export function applyClickSlop(raw: RawMouseEvent, state: ClickSlopState): RawMo
   return raw.x === press.x && raw.y === press.y ? raw : { ...raw, x: press.x, y: press.y };
 }
 
-const clickSlopPatched = new WeakSet<object>();
+const CLICK_SLOP_STATE_KEY = "htwang-contrib-common:tui-click-slop";
 
-/**
- * Route every raw mouse event of a fullscreen TUI through {\@link applyClickSlop}.
- * Other TUI modes have no mouse dispatch to patch; patching the same TUI twice
- * is a no-op.
- */
 export function patchTuiClickSlop(tui: unknown): void {
-  if (!tui || typeof tui !== "object" || clickSlopPatched.has(tui)) return;
+  const patched = getGlobalState(CLICK_SLOP_STATE_KEY, () => new WeakSet<object>());
+  if (!tui || typeof tui !== "object" || patched.has(tui)) return;
   const target = tui as { mode?: unknown; handleMouseEvent?: (raw: RawMouseEvent) => unknown };
   if (target.mode !== "fullscreen" || typeof target.handleMouseEvent !== "function") return;
   const original = target.handleMouseEvent;
@@ -112,5 +109,5 @@ export function patchTuiClickSlop(tui: unknown): void {
     const adjusted = applyClickSlop(raw, state);
     return adjusted === undefined ? undefined : original.call(this, adjusted);
   };
-  clickSlopPatched.add(tui);
+  patched.add(tui);
 }

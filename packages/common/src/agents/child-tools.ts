@@ -3,8 +3,8 @@ const FULL_BUILTIN_TOOLS = ["read", "bash", "edit", "write", "grep", "glob", "ls
 
 export const CHILD_DELEGATION_TOOL_NAMES = ["subagent", "subagent_status", "workflow"] as const;
 
-const DELEGATION = new Set<string>(CHILD_DELEGATION_TOOL_NAMES);
-const ISOLATED_FORBIDDEN = new Set<string>(["bash", "edit", "write"]);
+const DELEGATION: ReadonlySet<string> = new Set<string>(CHILD_DELEGATION_TOOL_NAMES);
+const ISOLATED_FORBIDDEN: ReadonlySet<string> = new Set<string>(["bash", "edit", "write"]);
 
 export function childSessionToolNames(isolated: boolean): string[] {
   const raw = isolated ? [...READ_ONLY_TOOLS] : [...FULL_BUILTIN_TOOLS];

@@ -1,4 +1,5 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
+import { getGlobalState } from "../global-state.ts";
 
 export type ConfigItemType = "string" | "number" | "boolean" | "select" | "multiselect" | "reorderable" | "color";
 
@@ -81,11 +82,7 @@ type GlobalRegistry = Map<string, ConfigItem[]>;
 const REGISTRY_KEY = "htwang-contrib-config-item-registry";
 
 function getRegistry(): GlobalRegistry {
-  const g = globalThis as unknown as Record<string, GlobalRegistry | undefined>;
-  if (!g[REGISTRY_KEY]) {
-    g[REGISTRY_KEY] = new Map();
-  }
-  return g[REGISTRY_KEY]!;
+  return getGlobalState(REGISTRY_KEY, () => new Map<string, ConfigItem[]>());
 }
 
 export function registerConfigItems(extensionId: string, items: ConfigItem[]): void {

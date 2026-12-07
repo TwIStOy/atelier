@@ -3,6 +3,7 @@ import {
   type KeybindingHints,
   ToolExecutionComponent,
 } from "@earendil-works/pi-coding-agent";
+import { getGlobalState } from "./global-state.ts";
 
 type KeyText = KeybindingHints["keyText"];
 
@@ -10,16 +11,21 @@ type RenderContextHost = {
   getRenderContext?: () => { keyText?: KeyText };
 };
 
-// Host keyText captured from the pi-owned tool render context. A module import
-// can resolve to the extension's own pi-coding-agent copy, whose keybinding
-// store never sees the user's configuration and formats `app.*` ids as "".
-let hostKeyText: KeyText | undefined;
+interface HostKeyTextState {
+  hostKeyText: KeyText | undefined;
+}
+
+const HOST_KEY_TEXT_STATE_KEY = "htwang-contrib-common:host-key-text";
+
+function hostKeyTextState(): HostKeyTextState {
+  return getGlobalState(HOST_KEY_TEXT_STATE_KEY, () => ({ hostKeyText: undefined }));
+}
 
 export function captureHostKeyText(): void {
   const host = ToolExecutionComponent.prototype as unknown as RenderContextHost;
-  hostKeyText = host.getRenderContext?.().keyText;
+  hostKeyTextState().hostKeyText = host.getRenderContext?.().keyText;
 }
 
 export function keyText(keybinding: Parameters<KeyText>[0]): string {
-  return (hostKeyText ?? importedKeyText)(keybinding);
+  return (hostKeyTextState().hostKeyText ?? importedKeyText)(keybinding);
 }

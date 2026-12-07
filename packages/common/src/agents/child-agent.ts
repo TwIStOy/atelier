@@ -23,7 +23,15 @@ import { loadSubagentModelConfig, resolveSubagentModelPattern, type SubagentMode
 
 export const STRUCTURED_OUTPUT_TOOL_NAME = "structured_output";
 
-const THINKING_LEVELS = new Set<string>(["off", "minimal", "low", "medium", "high", "xhigh", "max"]);
+const THINKING_LEVELS: ReadonlySet<string> = new Set<string>([
+  "off",
+  "minimal",
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+]);
 
 export type ChildAgentUsageSnapshot = ChildSessionUsage;
 
