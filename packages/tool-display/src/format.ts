@@ -29,8 +29,11 @@ const SPINNER_INTERVAL_MS = 80;
 
 export class SpinnerTimer {
   private timer: ReturnType<typeof setInterval> | undefined;
+  private readonly invalidate: () => void;
 
-  constructor(private readonly invalidate: () => void) {}
+  constructor(invalidate: () => void) {
+    this.invalidate = invalidate;
+  }
 
   start(): void {
     if (this.timer) return;

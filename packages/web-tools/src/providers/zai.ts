@@ -68,8 +68,11 @@ export class ZaiProvider implements FullProvider {
   readonly name = "zai";
   readonly label = "Z.AI";
   readonly envVar = "ZAI_API_KEY";
+  private readonly apiKey: string;
 
-  constructor(private readonly apiKey: string) {}
+  constructor(apiKey: string) {
+    this.apiKey = apiKey;
+  }
 
   private async callTool(
     mcpUrl: string,

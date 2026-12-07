@@ -138,8 +138,11 @@ export class CanvasServer {
   private readonly clients = new Set<ServerResponse>();
   private heartbeat: NodeJS.Timeout | null = null;
   private actualPort = 0;
+  private readonly options: CanvasServerOptions;
 
-  constructor(private readonly options: CanvasServerOptions) {}
+  constructor(options: CanvasServerOptions) {
+    this.options = options;
+  }
 
   get port(): number {
     return this.actualPort;

@@ -32,7 +32,11 @@ export function pageNameFromFile(filename: string): string | null {
 // Disk is the source of truth (no in-memory page cache): reads rescan on every
 // call so the HTTP server always serves the latest on-disk state.
 export class PageStore {
-  constructor(readonly dir: string) {}
+  readonly dir: string;
+
+  constructor(dir: string) {
+    this.dir = dir;
+  }
 
   get(name: string): CanvasPage | undefined {
     if (!isValidPageName(name)) return undefined;

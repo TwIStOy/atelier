@@ -111,8 +111,11 @@ export class GitStatusReader {
   private generation = 0;
   private lastStartedAt = -Infinity;
   private pending: { cwd: string; onStatus: (status: GitStatus | null) => void } | null = null;
+  private readonly minimumIntervalMs: number;
 
-  constructor(private readonly minimumIntervalMs = 500) {}
+  constructor(minimumIntervalMs = 500) {
+    this.minimumIntervalMs = minimumIntervalMs;
+  }
 
   /** Ask for a read; `immediate` bypasses the throttle (session start, config change). */
   request(cwd: string, onStatus: (status: GitStatus | null) => void, immediate = false): void {
@@ -193,11 +196,10 @@ export class GitComponent {
   private readonly reader: GitStatusReader;
   private requestRender: (() => void) | null = null;
   private disposed = false;
+  private cwd: string;
 
-  constructor(
-    private cwd: string,
-    reader: GitStatusReader = new GitStatusReader(GIT_MIN_INTERVAL_MS),
-  ) {
+  constructor(cwd: string, reader: GitStatusReader = new GitStatusReader(GIT_MIN_INTERVAL_MS)) {
+    this.cwd = cwd;
     this.reader = reader;
   }
 

@@ -34,10 +34,13 @@ const NOTES_HEADER = "Notes:";
  * `…` on terminals too narrow to advertise it.
  */
 class OneLineClippedText implements Component {
-  constructor(
-    private readonly text: string,
-    private readonly paddingLeft: number = 0,
-  ) {}
+  private readonly text: string;
+  private readonly paddingLeft: number;
+
+  constructor(text: string, paddingLeft = 0) {
+    this.text = text;
+    this.paddingLeft = paddingLeft;
+  }
 
   render(width: number): string[] {
     const pad = " ".repeat(this.paddingLeft);
@@ -91,8 +94,11 @@ export interface QuestionTabStrategyConfig {
 export class QuestionTabStrategy implements TabContentStrategy {
   /** Spacer(1) + Text(hint, 1) = 2 rendered rows. */
   readonly footerRowCount = 2;
+  private readonly config: QuestionTabStrategyConfig;
 
-  constructor(private readonly config: QuestionTabStrategyConfig) {}
+  constructor(config: QuestionTabStrategyConfig) {
+    this.config = config;
+  }
 
   private headerBadgeRows(question: QuestionData | undefined): Component[] {
     if (!question?.header || question.header.length === 0) return [];
@@ -163,8 +169,11 @@ export interface SubmitTabStrategyConfig {
 export class SubmitTabStrategy implements TabContentStrategy {
   /** Spacer(1) + Text(prompt, 1) + Spacer(1) + submitPicker(2) = 5 rendered rows. Fallback path lands at 5 via 2 trailing Spacer(1)s. */
   readonly footerRowCount = 5;
+  private readonly config: SubmitTabStrategyConfig;
 
-  constructor(private readonly config: SubmitTabStrategyConfig) {}
+  constructor(config: SubmitTabStrategyConfig) {
+    this.config = config;
+  }
 
   headingRows(_state: DialogState): Component[] {
     return [new Text(this.config.theme.bold(this.config.theme.fg("accent", REVIEW_HEADING)), 1, 0), new Spacer(1)];

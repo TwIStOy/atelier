@@ -50,16 +50,30 @@ export class BtwOverlayController implements Component {
   private scrollOffset = 0;
   private historyCleared = false;
   private spinner: SpinnerTimer;
+  private readonly tui: TUI;
+  private readonly theme: Theme;
+  private readonly question: string;
+  private readonly history: BtwTurn[];
+  private readonly controller: AbortController;
+  private readonly onClearHistory: () => void;
+  private readonly done: () => void;
 
   constructor(
-    private readonly tui: TUI,
-    private readonly theme: Theme,
-    private readonly question: string,
-    private readonly history: BtwTurn[],
-    private readonly controller: AbortController,
-    private readonly onClearHistory: () => void,
-    private readonly done: () => void,
+    tui: TUI,
+    theme: Theme,
+    question: string,
+    history: BtwTurn[],
+    controller: AbortController,
+    onClearHistory: () => void,
+    done: () => void,
   ) {
+    this.tui = tui;
+    this.theme = theme;
+    this.question = question;
+    this.history = history;
+    this.controller = controller;
+    this.onClearHistory = onClearHistory;
+    this.done = done;
     this.spinner = new SpinnerTimer(() => this.tui.requestRender());
     this.spinner.start();
   }

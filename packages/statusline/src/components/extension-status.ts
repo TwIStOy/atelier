@@ -2,7 +2,11 @@ import type { ReadonlyFooterDataProvider, Theme } from "@earendil-works/pi-codin
 import type { StatusLineComponent } from "./base.ts";
 
 export class ExtensionStatusComponent implements StatusLineComponent {
-  constructor(private readonly footerData: ReadonlyFooterDataProvider) {}
+  private readonly footerData: ReadonlyFooterDataProvider;
+
+  constructor(footerData: ReadonlyFooterDataProvider) {
+    this.footerData = footerData;
+  }
 
   render(_width: number, theme: Theme): string[] {
     const statuses = this.footerData.getExtensionStatuses();

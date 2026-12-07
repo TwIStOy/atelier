@@ -37,8 +37,11 @@ export class YouComProvider implements FullProvider {
   readonly name = "youcom";
   readonly label = "You.com";
   readonly envVar = "YOUCOM_API_KEY";
+  private readonly apiKey: string;
 
-  constructor(private readonly apiKey: string) {}
+  constructor(apiKey: string) {
+    this.apiKey = apiKey;
+  }
 
   async search(query: string, maxResults: number, signal?: AbortSignal): Promise<SearchResponse> {
     throwIfMissingApiKey(this.envVar, this.apiKey);

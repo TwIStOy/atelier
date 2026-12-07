@@ -147,8 +147,11 @@ export class AnySearchProvider implements FullProvider {
   readonly name = "anysearch";
   readonly label = "AnySearch";
   readonly envVar = "ANYSEARCH_API_KEY";
+  private readonly apiKey: string;
 
-  constructor(private readonly apiKey: string) {}
+  constructor(apiKey: string) {
+    this.apiKey = apiKey;
+  }
 
   private async callMcp(toolName: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<string> {
     const res = await fetch(ANYSEARCH_ENDPOINT, {

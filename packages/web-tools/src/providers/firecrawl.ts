@@ -54,8 +54,11 @@ export class FirecrawlProvider implements FullProvider {
   readonly name = "firecrawl";
   readonly label = "Firecrawl";
   readonly envVar = "FIRECRAWL_API_KEY";
+  private readonly apiKey: string;
 
-  constructor(private readonly apiKey: string) {}
+  constructor(apiKey: string) {
+    this.apiKey = apiKey;
+  }
 
   async search(query: string, maxResults: number, signal?: AbortSignal): Promise<SearchResponse> {
     throwIfMissingApiKey(this.envVar, this.apiKey);
