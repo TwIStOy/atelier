@@ -1,3 +1,5 @@
+import type { AssistantMessage, UserMessage } from "@earendil-works/pi-ai";
+import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { clearGlobalState } from "@htwang-contrib/common";
 import { describe, expect, test, vi } from "vitest";
 import { clearSessionHistory, registerBtw } from "../src/btw.ts";
@@ -19,7 +21,7 @@ function mockCtx(opts: { sessionFile?: string | null; sessionId?: string; hasUI?
       notify: vi.fn(),
       custom: vi.fn(),
     },
-  } as unknown as import("@earendil-works/pi-coding-agent").ExtensionCommandContext;
+  } as unknown as ExtensionCommandContext;
 }
 
 interface MockPi {
@@ -56,11 +58,11 @@ function makeTurn(question: string, answer: string): BtwTurn {
       role: "user",
       content: question,
       timestamp: Date.now(),
-    } as import("@earendil-works/pi-ai").UserMessage,
+    } as UserMessage,
     assistantMessage: {
       role: "assistant",
       content: [{ type: "text", text: answer }],
-    } as unknown as import("@earendil-works/pi-ai").AssistantMessage,
+    } as unknown as AssistantMessage,
   };
 }
 
@@ -68,7 +70,7 @@ describe("registerBtw", () => {
   test("registers the /btw command after session_start in tui mode", async () => {
     clearGlobalState(BTW_STATE_KEY);
     const pi = mockPi();
-    registerBtw(pi as unknown as import("@earendil-works/pi-coding-agent").ExtensionAPI);
+    registerBtw(pi as unknown as ExtensionAPI);
     expect(pi.commands.btw).toBeUndefined();
     await startInMode(pi, "tui");
     expect(pi.commands.btw).toBeDefined();
@@ -78,7 +80,7 @@ describe("registerBtw", () => {
   test("does not register the /btw command in rpc mode", async () => {
     clearGlobalState(BTW_STATE_KEY);
     const pi = mockPi();
-    registerBtw(pi as unknown as import("@earendil-works/pi-coding-agent").ExtensionAPI);
+    registerBtw(pi as unknown as ExtensionAPI);
     await startInMode(pi, "rpc");
     expect(pi.commands.btw).toBeUndefined();
   });
@@ -86,14 +88,14 @@ describe("registerBtw", () => {
   test("registers message_end hook", () => {
     clearGlobalState(BTW_STATE_KEY);
     const pi = mockPi();
-    registerBtw(pi as unknown as import("@earendil-works/pi-coding-agent").ExtensionAPI);
+    registerBtw(pi as unknown as ExtensionAPI);
     expect(pi.onHandlers.message_end).toBeDefined();
   });
 
   test("registers session_compact and session_tree hooks", () => {
     clearGlobalState(BTW_STATE_KEY);
     const pi = mockPi();
-    registerBtw(pi as unknown as import("@earendil-works/pi-coding-agent").ExtensionAPI);
+    registerBtw(pi as unknown as ExtensionAPI);
     expect(pi.onHandlers.session_compact).toBeDefined();
     expect(pi.onHandlers.session_tree).toBeDefined();
   });
@@ -103,7 +105,7 @@ describe("command handler guards", () => {
   async function startedPi(): Promise<MockPi> {
     clearGlobalState(BTW_STATE_KEY);
     const pi = mockPi();
-    registerBtw(pi as unknown as import("@earendil-works/pi-coding-agent").ExtensionAPI);
+    registerBtw(pi as unknown as ExtensionAPI);
     await startInMode(pi, "tui");
     return pi;
   }
