@@ -161,7 +161,7 @@ function patchUserMessageRender(
   if (proto.__patched) return;
 
   const originalRender = proto.render;
-  proto.render = function (width: number): string[] {
+  proto.render = function (width: number): readonly string[] {
     const theme = proto.__getTheme?.();
     const color = getThinkingColor(proto.__getThinkingLevel?.() ?? "off");
     const custom = renderUserMessage(this, width, theme, color, (instance, text) =>

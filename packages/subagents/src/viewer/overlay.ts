@@ -57,7 +57,7 @@ export class SubagentViewerOverlay implements Component {
   private scrollOffset = 0;
   private currentIndex: number;
   private body: Container;
-  private bodyCache: string[] | null = null;
+  private bodyCache: readonly string[] | null = null;
   private bodyCacheWidth = -1;
   private bodyEntryCount = 0;
   private liveTimer: ReturnType<typeof setInterval> | null = null;
@@ -375,7 +375,7 @@ export class SubagentViewerOverlay implements Component {
     return lines;
   }
 
-  private renderBody(width: number): string[] {
+  private renderBody(width: number): readonly string[] {
     const run = this.params.runs[this.currentIndex];
     if (!run) {
       this.bodyCache = null;

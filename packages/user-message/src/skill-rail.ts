@@ -42,14 +42,14 @@ type SkillRailKey = [
 type SkillInvocationProto = {
   __patched?: boolean;
   __getTheme?: () => Theme | undefined;
-  render: (this: SkillInvocationPatchThis, width: number) => string[];
+  render: (this: SkillInvocationPatchThis, width: number) => readonly string[];
   handleMouse: (this: SkillInvocationPatchThis, event: TuiMouseEvent) => { handled: boolean } | undefined;
   invalidate: (this: SkillInvocationPatchThis) => void;
 };
 
 interface SkillRailCacheEntry {
   key: SkillRailKey;
-  lines: string[];
+  lines: readonly string[];
 }
 
 const skillRailCache = new WeakMap<object, SkillRailCacheEntry>();
@@ -83,7 +83,7 @@ function applyTransformer(
   }
 }
 
-function bodyLines(component: SkillInvocationPatchThis, width: number): string[] {
+function bodyLines(component: SkillInvocationPatchThis, width: number): readonly string[] {
   const context: MarkdownTransformContext = {
     messageType: "custom",
     isStreaming: false,
@@ -140,7 +140,7 @@ export function patchSkillInvocationRender(getTheme: () => Theme | undefined): v
     skillRailCache.delete(this);
     originalInvalidate.call(this);
   };
-  proto.render = function (this: SkillInvocationPatchThis, width: number): string[] {
+  proto.render = function (this: SkillInvocationPatchThis, width: number): readonly string[] {
     const active = proto.__getTheme?.();
     if (!active) return originalRender.call(this, width);
     const key = renderKey(this, width, active);

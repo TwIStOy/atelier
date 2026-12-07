@@ -45,7 +45,7 @@ export interface DialogConfig {
 
 /** Fixed dialog regions and overflow-window inputs shared by the overflow render helpers. */
 interface DialogLayout {
-  natural: string[];
+  natural: readonly string[];
   headingCount: number;
   topFixed: number;
   bottomFixed: number;
@@ -58,11 +58,11 @@ function addChildren(container: Container, children: readonly Component[]): void
   for (const c of children) container.addChild(c);
 }
 
-function renderWithSpacerRows(natural: string[], spacerRows: number): string[] {
+function renderWithSpacerRows(natural: readonly string[], spacerRows: number): readonly string[] {
   return spacerRows > 0 ? [...natural, ...Array<string>(spacerRows).fill("")] : natural;
 }
 
-function clipToTerminalRows(rows: string[], termRows: number): string[] {
+function clipToTerminalRows(rows: readonly string[], termRows: number): readonly string[] {
   return rows.length > termRows ? rows.slice(0, termRows) : rows;
 }
 
@@ -146,7 +146,7 @@ export class DialogView implements StatefulView<DialogProps> {
     return 1 + (this.config.isMulti && this.config.tabBar ? 2 : 0) + 1;
   }
 
-  render(width: number): string[] {
+  render(width: number): readonly string[] {
     const state = this.liveProps.state;
     const strategy = this.activeStrategy(state);
 
@@ -196,13 +196,13 @@ export class DialogView implements StatefulView<DialogProps> {
   }
 
   /** Record the row mapping for the rows actually painted, then hand them to the framework. */
-  private paint(rows: string[], map: readonly number[]): string[] {
+  private paint(rows: readonly string[], map: readonly number[]): readonly string[] {
     this.rowMap = rows.map((_row, i) => map[i] ?? -1);
     return rows;
   }
 
   // Terminal too small for any middle content — show just chrome.
-  private renderChromeOnly(layout: DialogLayout): string[] {
+  private renderChromeOnly(layout: DialogLayout): readonly string[] {
     const top = layout.natural.slice(0, layout.topFixed);
     const bottomStart = layout.natural.length - layout.bottomFixed;
     const bottom = layout.natural.slice(bottomStart);
@@ -215,7 +215,7 @@ export class DialogView implements StatefulView<DialogProps> {
     state: DialogState,
     width: number,
     layout: DialogLayout,
-  ): string[] {
+  ): readonly string[] {
     const scrollStart = this.computeScrollStart(strategy, state, width, layout);
     const scrollableMiddle = layout.natural.slice(
       layout.topFixed + scrollStart,

@@ -56,7 +56,7 @@ export interface QuestionnaireBuilt {
   adapter: QuestionnairePropsAdapter;
   notesInput: Input;
   inlineEditor: Editor;
-  render: (width: number) => string[];
+  render: (width: number) => readonly string[];
   handleMouse: (event: TuiMouseEvent) => TuiMouseEventResult | undefined;
   invalidate: () => void;
 }

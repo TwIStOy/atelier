@@ -1,6 +1,7 @@
 import { UserMessageComponent } from "@earendil-works/pi-coding-agent";
 import {
   type Component,
+  Container,
   compositeTuiLine,
   type ScrollView,
   stripTerminalSequences,
@@ -54,34 +55,66 @@ function findViewport(box: LayoutBox, view: ScrollView): LayoutBox | undefined {
   return undefined;
 }
 
-function collectPrompts(
-  component: Component,
-  start: number,
-  height: number,
-  width: number,
-  prompts: PromptBounds[],
-): void {
-  if (height <= 0) return;
+interface RenderedChildLines {
+  width: number;
+  children: readonly Component[];
+  parts: readonly (readonly string[])[];
+}
+
+function isRenderedChildLines(value: unknown): value is RenderedChildLines {
+  if (typeof value !== "object" || value === null) return false;
+  const cached = value as { width?: unknown; children?: unknown; parts?: unknown };
+  return (
+    typeof cached.width === "number" &&
+    cached.width > 0 &&
+    Array.isArray(cached.children) &&
+    Array.isArray(cached.parts) &&
+    cached.children.length === cached.parts.length
+  );
+}
+
+function renderedChildLines(component: Container): RenderedChildLines | undefined {
+  const cached = (component as unknown as { childLines?: unknown }).childLines;
+  return isRenderedChildLines(cached) ? cached : undefined;
+}
+
+function componentHeight(component: Component, width: number): number {
+  return component.render(width).length;
+}
+
+function collectComponentPrompts(component: Component, start: number, width: number, prompts: PromptBounds[]): void {
   if (component instanceof UserMessageComponent) {
-    prompts.push({ component, start, end: start + height });
+    const height = componentHeight(component, width);
+    if (height > 0) prompts.push({ component, start, end: start + height });
     return;
   }
-  const layout = (
-    component as Component & {
-      mouseLayout?: { width: number; children: { component: Component; height: number }[] };
+  if (!(component instanceof Container)) return;
+  const cached = renderedChildLines(component);
+  if (cached?.width === width) {
+    let row = start;
+    for (let index = 0; index < cached.children.length; index++) {
+      const child = cached.children[index];
+      const height = cached.parts[index]?.length ?? 0;
+      if (!child) continue;
+      if (child instanceof UserMessageComponent) {
+        if (height > 0) prompts.push({ component: child, start: row, end: row + height });
+      } else if (child instanceof Container) {
+        collectComponentPrompts(child, row, width, prompts);
+      }
+      row += height;
     }
-  ).mouseLayout;
-  if (layout?.width !== width) return;
+    return;
+  }
   let row = start;
-  for (const child of layout.children) {
-    collectPrompts(child.component, row, child.height, width, prompts);
-    row += child.height;
+  for (const child of component.children) {
+    collectComponentPrompts(child, row, width, prompts);
+    row += componentHeight(child, width);
   }
 }
 
 function collectLayoutPrompts(box: LayoutBox, origin: number, prompts: PromptBounds[]): void {
   if (box.children.length === 0) {
-    collectPrompts(box.component, box.rect.y - origin, box.rect.height, box.rect.width, prompts);
+    collectComponentPrompts(box.component, box.rect.y - origin, box.rect.width, prompts);
     return;
   }
   for (const child of box.children) collectLayoutPrompts(child, origin, prompts);

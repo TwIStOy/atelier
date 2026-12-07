@@ -44,7 +44,7 @@ function recordComponent(name: string, ms: number): void {
   }
 }
 
-function renderChildLines(child: Component, width: number): string[] {
+function renderChildLines(child: Component, width: number): readonly string[] {
   const childStart = performance.now();
   const childLines = child.render(width);
   recordComponent(child.constructor?.name ?? "<anonymous>", performance.now() - childStart);

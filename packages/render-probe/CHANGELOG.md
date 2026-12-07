@@ -6,6 +6,10 @@
 
 - Behavior-preserving refactor: `instrumentedRender` split into child-render/frame-record helpers and the `/render-probe` command dispatch split per subcommand.
 
+### Fixed
+
+- The per-child render probe returns `Component.render`'s `readonly string[]` unchanged. pi-tui 1.6 caches those lines and forbids mutating them.
+
 ## [0.5.0] - 2026-08-12
 
 ### Added

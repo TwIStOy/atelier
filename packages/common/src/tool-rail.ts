@@ -52,7 +52,7 @@ function railText(spec: RailSpec, theme: Theme, row: number, rows: number): stri
   return status ? theme.fg(status, glyph) : glyph;
 }
 
-export function renderRailLines(bodyLines: string[], spec: RailSpec, theme: Theme, width: number): string[] {
+export function renderRailLines(bodyLines: readonly string[], spec: RailSpec, theme: Theme, width: number): string[] {
   const rows = bodyLines.length;
   const indent = " ".repeat(spec.indent ?? 0);
   return bodyLines.map((body, row) => {

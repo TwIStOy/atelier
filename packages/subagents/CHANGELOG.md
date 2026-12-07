@@ -12,6 +12,7 @@
 
 ### Fixed
 
+- The viewer body cache stores `Container.render` as `readonly string[]`. pi-tui 1.6 reuses that array across frames, so the overlay scrolls a copy instead of treating the cache as mutable.
 - The viewer popup now renders subagent conversations the same way the host chat does: tool rows resolve their siblings through the overlay (`component-tree` lookups cover a TUI's `overlayStack`), so verb groups, truncation folds, group spacing, and rail markers appear in the popup. Explicit spacers between messages are gone because the message components emit their own leading blanks, matching `chatContainer` layout.
 - The viewer duplicated its footer hint row directly below the conversation whenever the transcript was shorter than the viewport: the scroll window sliced the composed header+body+footer array instead of the body alone.
 
