@@ -27,7 +27,10 @@ const VIEWPORT_LINES = 10;
 const LAST_ROW_SCREEN_Y = VIEWPORT_LINES - 1;
 
 function fixture() {
-  const content = { render: () => Array.from({ length: CONTENT_LINES }, (_, i) => `line ${i}`) };
+  const content = {
+    render: () => Array.from({ length: CONTENT_LINES }, (_, i) => `line ${i}`),
+    invalidate: () => {},
+  };
   const view = new ScrollView(content, { follow: "end", primary: true });
   view.updateLayout(CONTENT_LINES, VIEWPORT_LINES, () => {});
   const row: RevealRow & { render: ReturnType<typeof vi.fn> } = { render: vi.fn(() => ["collapsed"]) };
@@ -87,7 +90,7 @@ describe("keepRowInPlace", () => {
     const { view, row, tui } = fixture();
     keepRowInPlace(tui, row, 80);
     row.render.mockReturnValue(Array.from({ length: 15 }, (_, i) => `open ${i}`));
-    const other = new ScrollView({ render: () => ["x"] }, { follow: "none" });
+    const other = new ScrollView({ render: () => ["x"], invalidate: () => {} }, { follow: "none" });
     other.updateLayout(100, VIEWPORT_LINES, () => {});
     expect(other.scrollTop).toBe(0);
     view.updateLayout(CONTENT_LINES + 14, VIEWPORT_LINES, () => {});

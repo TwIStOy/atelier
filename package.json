@@ -108,6 +108,7 @@
   },
   "scripts": {
     "test": "vitest run",
+    "typecheck": "tsc --build",
     "fmt": "biome check --write --error-on-warnings .",
     "check": "biome check --error-on-warnings .",
     "fallow": "fallow",

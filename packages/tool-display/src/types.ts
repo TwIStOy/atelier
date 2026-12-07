@@ -33,6 +33,7 @@ export type ToolExecutionPatchThis = {
   getResultRenderer?: () => unknown;
   setExpanded(expanded: boolean): void;
   invalidate(): void;
+  render(width: number): string[];
 };
 
 export interface ToolDisplayAdapter<TArgs = Record<string, unknown>> {
