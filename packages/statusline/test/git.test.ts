@@ -1,6 +1,11 @@
+import { execFile } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import {
   emptyGitStatus,
   GitComponent,
@@ -25,6 +30,21 @@ function fakeTheme(): Theme {
 function statusOf(overrides: Partial<GitStatus> = {}): GitStatus {
   return { ...emptyGitStatus(), branch: "main", ...overrides };
 }
+
+const git = promisify(execFile);
+let repo = "";
+
+beforeAll(async () => {
+  repo = await mkdtemp(join(tmpdir(), "statusline-git-"));
+  await git("git", ["init", "-b", "main"], { cwd: repo });
+  await git("git", ["config", "user.email", "statusline@example.com"], { cwd: repo });
+  await git("git", ["config", "user.name", "Statusline Test"], { cwd: repo });
+  await git("git", ["commit", "--allow-empty", "-m", "init"], { cwd: repo });
+});
+
+afterAll(async () => {
+  if (repo !== "") await rm(repo, { recursive: true, force: true });
+});
 
 describe("parseGitPorcelain", () => {
   test("parses clean branch with upstream", () => {
@@ -92,10 +112,11 @@ describe("readGitStatus", () => {
     expect(await readGitStatus("/nonexistent")).toBeNull();
   });
 
-  test("reads the current repository", async () => {
-    const status = await readGitStatus(process.cwd());
+  test("reads a repository", async () => {
+    const status = await readGitStatus(repo);
     expect(status).not.toBeNull();
-    expect(typeof status?.branch === "string" || status?.detached === true).toBe(true);
+    expect(status?.branch).toBe("main");
+    expect(status?.detached).toBe(false);
   });
 });
 
@@ -104,7 +125,7 @@ describe("GitStatusReader", () => {
     const reader = new GitStatusReader(0);
     let reads = 0;
     for (let i = 0; i < 3; i++) {
-      reader.request(process.cwd(), () => {
+      reader.request(repo, () => {
         reads++;
       });
     }
@@ -116,7 +137,7 @@ describe("GitStatusReader", () => {
   test("drops queued work after reset", async () => {
     const reader = new GitStatusReader(50);
     let reads = 0;
-    reader.request(process.cwd(), () => {
+    reader.request(repo, () => {
       reads++;
     });
     reader.reset();
@@ -131,7 +152,7 @@ describe("GitStatusReader", () => {
       stamps.push(Date.now());
     };
     for (const wait of [100, 100, 150]) {
-      reader.request(process.cwd(), record);
+      reader.request(repo, record);
       await new Promise((resolve) => setTimeout(resolve, wait));
     }
     expect(stamps.length).toBe(3);
@@ -143,19 +164,19 @@ describe("GitStatusReader", () => {
 
 describe("GitComponent", () => {
   test("reports the current branch", async () => {
-    const git = new GitComponent(process.cwd());
+    const component = new GitComponent(repo);
     await new Promise<void>((resolve) => {
-      git.bindRender(resolve);
+      component.bindRender(resolve);
     });
-    expect(git.current).not.toBeNull();
+    expect(component.current?.branch).toBe("main");
   });
 
   test("ignores refreshes and late results after dispose", async () => {
-    const git = new GitComponent(process.cwd());
-    git.dispose();
-    git.refresh(true);
+    const component = new GitComponent(repo);
+    component.dispose();
+    component.refresh(true);
     await new Promise((resolve) => setTimeout(resolve, 150));
-    expect(git.current).toBeNull();
+    expect(component.current).toBeNull();
   });
 });
 
