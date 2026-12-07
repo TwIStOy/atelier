@@ -1,9 +1,7 @@
-import type { Model } from "@earendil-works/pi-ai";
+import type { Api, Model } from "@earendil-works/pi-ai";
 import type { ModelRegistry } from "@earendil-works/pi-coding-agent";
 import { type ExtensionConfigSchema, readConfig, registerConfigItems } from "@htwang-contrib/common/config";
 import { resolveModel } from "@htwang-contrib/common/model-resolve";
-
-type AnyModel = Model<any>;
 
 const CONFIG_ID = "rex-title";
 
@@ -41,7 +39,7 @@ export function registerRexTitleConfigItems(registry: ModelRegistry): void {
   ]);
 }
 
-export function resolveRexTitleModel(registry: ModelRegistry, config: RexTitleConfig): AnyModel | undefined {
+export function resolveRexTitleModel(registry: ModelRegistry, config: RexTitleConfig): Model<Api> | undefined {
   if (!config.model) return undefined;
-  return resolveModel(registry.getAvailable(), config.model) as AnyModel | undefined;
+  return resolveModel(registry.getAvailable(), config.model) as Model<Api> | undefined;
 }

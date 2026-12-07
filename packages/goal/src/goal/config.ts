@@ -1,4 +1,4 @@
-import type { Model } from "@earendil-works/pi-ai";
+import type { Api, Model } from "@earendil-works/pi-ai";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type ExtensionConfigSchema, readConfig, registerConfigItems } from "@htwang-contrib/common/config";
 import { resolveModel } from "@htwang-contrib/common/model-resolve";
@@ -34,8 +34,6 @@ export function loadGoalConfig(): GoalConfig {
     maxConsecutiveErrors: Math.max(1, Number(raw.maxConsecutiveErrors)),
   };
 }
-
-type AnyModel = Model<any>;
 
 let cachedModelOptions: Array<{ label: string; value: string }> = [];
 
@@ -92,12 +90,12 @@ export function registerGoalConfigItems(): void {
   ]);
 }
 
-export function resolveVerifierModel(ctx: ExtensionContext): AnyModel {
+export function resolveVerifierModel(ctx: ExtensionContext): Model<Api> {
   const config = loadGoalConfig();
   if (!config.verifierModel) {
-    return ctx.model as AnyModel;
+    return ctx.model as Model<Api>;
   }
   const models = ctx.modelRegistry.getAvailable();
-  const resolved = resolveModel(models, config.verifierModel) as AnyModel | undefined;
-  return resolved ?? (ctx.model as AnyModel);
+  const resolved = resolveModel(models, config.verifierModel) as Model<Api> | undefined;
+  return resolved ?? (ctx.model as Model<Api>);
 }

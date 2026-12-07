@@ -252,50 +252,65 @@ function qcuTokenSum(items: ContextUsageDetailItem[]): number {
   return items.reduce((sum, item) => sum + Math.max(0, item.tokens), 0);
 }
 
-function qcuPartRawValue(part: any): unknown {
-  if (part?.type === "text") return part.text ?? "";
+interface QcuSessionManagerLike {
+  getBranch?: () => unknown;
+  buildSessionContext?: () => { messages?: unknown } | undefined;
+}
+
+interface QcuExtensionApiLike {
+  getActiveTools?: () => unknown;
+  getAllTools?: () => unknown;
+  getCommands?: () => unknown;
+}
+
+function qcuPartRawValue(part: unknown): unknown {
+  const rec = qcuAsRecord(part);
+  if (rec?.type === "text") return rec.text ?? "";
   return qcuThinkingPartRawValue(part);
 }
 
-function qcuThinkingPartRawValue(part: any): unknown {
-  if (part?.type === "thinking") return part.thinking ?? "";
+function qcuThinkingPartRawValue(part: unknown): unknown {
+  const rec = qcuAsRecord(part);
+  if (rec?.type === "thinking") return rec.thinking ?? "";
   return part;
 }
 
-function qcuPartTokens(part: any): number {
-  if (part?.type === "image") return 85;
+function qcuPartTokens(part: unknown): number {
+  const rec = qcuAsRecord(part);
+  if (rec?.type === "image") return 85;
   return qcuEstimateTokens(qcuPartRawValue(part));
 }
 
 function qcuContentTokens(content: unknown): number {
   if (typeof content === "string") return qcuEstimateTokens(content);
   if (!Array.isArray(content)) return qcuEstimateTokens(content);
-  return content.reduce((sum: number, part: any) => sum + qcuPartTokens(part), 0);
+  return content.reduce((sum: number, part: unknown) => sum + qcuPartTokens(part), 0);
 }
 
-function qcuSummaryRoleTokens(message: any): number | undefined {
+function qcuSummaryRoleTokens(message: Record<string, unknown>): number | undefined {
   if (message.role === "compactionSummary" || message.role === "branchSummary")
     return qcuEstimateTokens(message.summary ?? "");
   return undefined;
 }
 
-function qcuRoleTokens(message: any): number | undefined {
+function qcuRoleTokens(message: Record<string, unknown>): number | undefined {
   const summaryTokens = qcuSummaryRoleTokens(message);
   if (summaryTokens !== undefined) return summaryTokens;
   if (message.role === "custom") return qcuEstimateTokens(message.content ?? "");
   return undefined;
 }
 
-function qcuObjectMessageTokens(message: any): number {
+function qcuObjectMessageTokens(message: Record<string, unknown>): number {
   if (message.role === "bashExecution" && message.excludeFromContext === true) return 0;
   const roleTokens = qcuRoleTokens(message);
   if (roleTokens !== undefined) return roleTokens;
   return qcuContentTokens(message.content);
 }
 
-function qcuMessageTokens(message: any): number {
-  if (!message || typeof message !== "object") return 0;
-  return qcuObjectMessageTokens(message);
+function qcuMessageTokens(message: unknown): number {
+  const rec = qcuAsRecord(message);
+  if (!rec) return 0;
+  return qcuObjectMessageTokens(rec);
 }
 
 const QCU_MESSAGE_STAT_KEYS: Record<string, "user" | "assistant" | "toolResult" | "bash" | "custom"> = {
@@ -328,34 +343,38 @@ function qcuTallyRole(stats: QcuMessageStats, role: unknown): "compact" | "messa
 }
 
 function qcuAccumulateMessages(
-  messages: any[],
+  messages: unknown[],
   stats: QcuMessageStats,
 ): { rawCompactTokens: number; rawMessageTokens: number } {
   let rawMessageTokens = 0;
   let rawCompactTokens = 0;
   for (const message of messages) {
     const tokens = qcuMessageTokens(message);
-    if (qcuTallyRole(stats, message?.role) === "compact") rawCompactTokens += tokens;
+    const role = qcuAsRecord(message)?.role;
+    if (qcuTallyRole(stats, role) === "compact") rawCompactTokens += tokens;
     else rawMessageTokens += tokens;
   }
   return { rawCompactTokens, rawMessageTokens };
 }
 
-function qcuBranchMessages(branch: any[]): any[] {
-  return branch.filter((entry: any) => entry?.type === "message").map((entry: any) => entry.message);
+function qcuBranchMessages(branch: unknown[]): unknown[] {
+  return branch
+    .map(qcuAsRecord)
+    .filter((entry): entry is Record<string, unknown> => entry?.type === "message")
+    .map((entry) => entry.message);
 }
 
-function qcuContextMessages(sm: any, branch: any[]): any[] {
+function qcuContextMessages(sm: QcuSessionManagerLike, branch: unknown[]): unknown[] {
   const built = typeof sm.buildSessionContext === "function" ? sm.buildSessionContext() : undefined;
   if (Array.isArray(built?.messages)) return built.messages;
   return qcuBranchMessages(branch);
 }
 
-function qcuCompactionLabel(entry: any): string {
+function qcuCompactionLabel(entry: Record<string, unknown>): string {
   return `Compaction${entry.tokensBefore ? ` (${qcuFormatTokens(Number(entry.tokensBefore))} before)` : ""}`;
 }
 
-function qcuCompactSummaryItem(entry: any): ContextUsageDetailItem {
+function qcuCompactSummaryItem(entry: Record<string, unknown>): ContextUsageDetailItem {
   const isCompaction = entry.type === "compaction";
   return {
     group: isCompaction ? "compaction" : "branch",
@@ -364,9 +383,12 @@ function qcuCompactSummaryItem(entry: any): ContextUsageDetailItem {
   };
 }
 
-function qcuCompactSummaries(branch: any[]): ContextUsageDetailItem[] {
+function qcuCompactSummaries(branch: unknown[]): ContextUsageDetailItem[] {
   return branch
-    .filter((entry: any) => entry?.type === "compaction" || entry?.type === "branch_summary")
+    .map(qcuAsRecord)
+    .filter(
+      (entry): entry is Record<string, unknown> => entry?.type === "compaction" || entry?.type === "branch_summary",
+    )
     .map(qcuCompactSummaryItem)
     .reverse();
 }
@@ -377,8 +399,9 @@ function qcuBuildMessageStats(ctx: ExtensionContext): {
   stats: ContextUsageMessageDetails["messageStats"];
   compactSummaries: ContextUsageDetailItem[];
 } {
-  const sm = ctx.sessionManager as any;
-  const branch = Array.isArray(sm.getBranch?.()) ? sm.getBranch() : [];
+  const sm = ctx.sessionManager as unknown as QcuSessionManagerLike;
+  const rawBranch = sm.getBranch?.();
+  const branch = Array.isArray(rawBranch) ? rawBranch : [];
   const messages = qcuContextMessages(sm, branch);
   const stats = qcuEmptyStats(branch.length, messages.length);
   const { rawCompactTokens, rawMessageTokens } = qcuAccumulateMessages(messages, stats);
@@ -386,28 +409,33 @@ function qcuBuildMessageStats(ctx: ExtensionContext): {
   return { compactSummaries, rawCompactTokens, rawMessageTokens, stats };
 }
 
-function qcuActiveToolNames(api: any): Set<string> {
-  return new Set<string>(Array.isArray(api.getActiveTools?.()) ? api.getActiveTools() : []);
+function qcuActiveToolNames(api: QcuExtensionApiLike): Set<string> {
+  const raw = api.getActiveTools?.();
+  return new Set<string>(Array.isArray(raw) ? raw.filter((name): name is string => typeof name === "string") : []);
 }
 
-function qcuAllTools(api: any): any[] {
-  return Array.isArray(api.getAllTools?.()) ? api.getAllTools() : [];
+function qcuAllTools(api: QcuExtensionApiLike): Record<string, unknown>[] {
+  const raw = api.getAllTools?.();
+  return Array.isArray(raw)
+    ? raw.map(qcuAsRecord).filter((tool): tool is Record<string, unknown> => tool !== undefined)
+    : [];
 }
 
-function qcuIsActiveTool(tool: any, activeNames: Set<string>): boolean {
-  if (typeof tool?.name !== "string") return false;
+function qcuIsActiveTool(tool: Record<string, unknown>, activeNames: Set<string>): boolean {
+  if (typeof tool.name !== "string") return false;
   return activeNames.size === 0 || activeNames.has(tool.name);
 }
 
-function qcuToolDetail(tool: any): ContextUsageDetailItem {
+function qcuToolDetail(tool: Record<string, unknown>): ContextUsageDetailItem {
   const sourceInfo = qcuAsRecord(tool.sourceInfo);
+  const name = typeof tool.name === "string" ? tool.name : "";
   return {
     description: typeof tool.description === "string" ? qcuOneLine(tool.description, 120) : undefined,
     group: qcuStringProp(sourceInfo, "source"),
-    label: tool.name,
+    label: name,
     tokens: qcuEstimateTokens({
       description: tool.description,
-      name: tool.name,
+      name,
       parameters: tool.parameters,
       promptGuidelines: tool.promptGuidelines,
       promptSnippet: tool.promptSnippet,
@@ -435,10 +463,10 @@ function qcuToolDetails(pi: ExtensionAPI): {
   rawExtensionToolTokens: number;
   rawMcpToolTokens: number;
 } {
-  const api = pi as any;
+  const api = pi as unknown as QcuExtensionApiLike;
   const activeNames = qcuActiveToolNames(api);
   const allTools = qcuAllTools(api);
-  const activeTools = allTools.filter((tool: any) => qcuIsActiveTool(tool, activeNames));
+  const activeTools = allTools.filter((tool) => qcuIsActiveTool(tool, activeNames));
   const details = activeTools.map(qcuToolDetail);
   const mcpTools = details.filter(qcuIsMcpTool);
   const builtinTools = details.filter(qcuIsBuiltinTool);
@@ -453,16 +481,16 @@ function qcuToolDetails(pi: ExtensionAPI): {
   };
 }
 
-function qcuSkillCommandGroup(command: any): string {
+function qcuSkillCommandGroup(command: Record<string, unknown>): string {
   const sourceInfo = qcuAsRecord(command.sourceInfo);
   return qcuStringProp(sourceInfo, "scope") ?? qcuStringProp(sourceInfo, "source") ?? "skill";
 }
 
-function qcuSkillCommandTokens(command: any): number {
+function qcuSkillCommandTokens(command: Record<string, unknown>): number {
   return qcuEstimateTokens(`${command.name ?? ""}\n${command.description ?? ""}`);
 }
 
-function qcuSkillCommandDetail(command: any): ContextUsageDetailItem {
+function qcuSkillCommandDetail(command: Record<string, unknown>): ContextUsageDetailItem {
   return {
     description: typeof command.description === "string" ? qcuOneLine(command.description, 120) : undefined,
     group: qcuSkillCommandGroup(command),
@@ -476,8 +504,12 @@ function qcuSkillDetails(pi: ExtensionAPI, promptOptions: unknown): ContextUsage
     qcuPromptOptionArray(promptOptions, ["skills", "loadedSkills", "availableSkills"]),
     "loaded",
   );
-  const commands = Array.isArray((pi as any).getCommands?.()) ? (pi as any).getCommands() : [];
-  const fromCommands = commands.filter((command: any) => command?.source === "skill").map(qcuSkillCommandDetail);
+  const rawCommands = (pi as unknown as QcuExtensionApiLike).getCommands?.();
+  const commands = Array.isArray(rawCommands) ? rawCommands : [];
+  const fromCommands = commands
+    .map(qcuAsRecord)
+    .filter((command): command is Record<string, unknown> => command?.source === "skill")
+    .map(qcuSkillCommandDetail);
   return qcuUniqDetails([...fromOptions, ...fromCommands]);
 }
 
@@ -876,7 +908,7 @@ function qcuBlockCategories(details: ContextUsageMessageDetails, totalBlocks: nu
 }
 
 function qcuGridCell(theme: Theme, category: ContextUsageCategory | undefined): string {
-  return category ? theme.fg(category.color as any, category.icon) : theme.fg("borderMuted", "□");
+  return category ? theme.fg(category.color, category.icon) : theme.fg("borderMuted", "□");
 }
 
 function qcuGridRow(theme: Theme, blockCategories: ContextUsageCategory[], gridCols: number, row: number): string {
@@ -917,7 +949,7 @@ function qcuCategorySummaryLines(theme: Theme, details: ContextUsageMessageDetai
   const contextWindow = details.usage.contextWindow;
   const lines = details.categories.map(
     (category) =>
-      `${theme.fg(category.color as any, category.icon)} ${theme.fg("text", `${category.label}:`)} ${qcuFormatTokens(category.tokens)} tokens ${theme.fg("muted", `(${qcuPercent(category.tokens, contextWindow)})`)}`,
+      `${theme.fg(category.color, category.icon)} ${theme.fg("text", `${category.label}:`)} ${qcuFormatTokens(category.tokens)} tokens ${theme.fg("muted", `(${qcuPercent(category.tokens, contextWindow)})`)}`,
   );
   if (details.freeTokens != null)
     lines.push(
@@ -993,11 +1025,11 @@ function qcuAllDetailSections(lines: string[], details: ContextUsageMessageDetai
 }
 
 export function renderContextUsageMessage(
-  message: any,
-  _options: any,
+  message: { details?: ContextUsageMessageDetails } | undefined,
+  _options: unknown,
   theme: Theme,
 ): { render(width: number): string[]; invalidate(): void } {
-  const details = message?.details as ContextUsageMessageDetails | undefined;
+  const details = message?.details;
   let cachedWidth: number | undefined;
   let cachedLines: string[] | undefined;
   return {

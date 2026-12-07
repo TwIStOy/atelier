@@ -1,4 +1,4 @@
-import type { Message, Model } from "@earendil-works/pi-ai";
+import type { Api, Message, Model } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { serializeConversation } from "@earendil-works/pi-coding-agent";
 import { createLogger } from "@htwang-contrib/common/log";
@@ -21,11 +21,10 @@ const SYSTEM_PROMPT = [
 const MAX_CONVERSATION_CHARS = 8_000;
 const RECAP_MAX_CHARS = 400;
 
-type AnyModel = Model<any>;
 type SideCallFailure = Extract<SideCallResult, { ok: false }>;
 
 interface PreparedRecap {
-  model: AnyModel;
+  model: Model<Api>;
   messages: Message[];
 }
 
@@ -104,7 +103,7 @@ export class RecapManager {
     return { model, messages };
   }
 
-  private resolveRecapModelFor(ctx: ExtensionContext, controller: AbortController): AnyModel | undefined {
+  private resolveRecapModelFor(ctx: ExtensionContext, controller: AbortController): Model<Api> | undefined {
     const model = resolveRecapModel(ctx.modelRegistry, this.config) ?? ctx.model;
     if (this.isStale(controller)) return undefined;
     if (!model) {
@@ -114,7 +113,7 @@ export class RecapManager {
   }
 
   private async callRecapModel(
-    model: AnyModel,
+    model: Model<Api>,
     messages: Message[],
     ctx: ExtensionContext,
     controller: AbortController,
@@ -137,7 +136,7 @@ export class RecapManager {
     return result;
   }
 
-  private applyRecapResult(result: SideCallResult, model: AnyModel, ctx: ExtensionContext): void {
+  private applyRecapResult(result: SideCallResult, model: Model<Api>, ctx: ExtensionContext): void {
     if (!result.ok) {
       this.handleRecapFailure(result, ctx);
       return;

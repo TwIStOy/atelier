@@ -1,7 +1,11 @@
 import type { Api, Model } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import { expect, test, vi } from "vitest";
-import { buildContextUsageDetails, renderContextUsageMessage } from "../src/context-usage.ts";
+import {
+  buildContextUsageDetails,
+  type ContextUsageMessageDetails,
+  renderContextUsageMessage,
+} from "../src/context-usage.ts";
 
 test("context details use Pi's usage limits and the current session model", () => {
   const model: Model<Api> = {
@@ -36,7 +40,7 @@ test("context details use Pi's usage limits and the current session model", () =
 test("context usage rendering caches unchanged lines and invalidates explicitly", () => {
   const fg = vi.fn((_color: string, text: string) => text);
   const theme = { fg, bold: (text: string) => text, italic: (text: string) => text } as unknown as Theme;
-  const details = {
+  const details: ContextUsageMessageDetails = {
     usage: { contextWindow: 1000, percent: 10, tokens: 100 },
     model: { contextWindow: 1000, id: "model", label: "Model", provider: "test" },
     categories: [{ key: "messages", label: "Messages", rawTokens: 100, tokens: 100, color: "accent", icon: "◉" }],
