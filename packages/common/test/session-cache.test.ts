@@ -1,3 +1,4 @@
+import type { ExtensionContext, SessionEntry } from "@earendil-works/pi-coding-agent";
 import { describe, expect, test } from "vitest";
 import { clearGlobalState } from "../src/global-state.ts";
 import { branchToMessages, createSessionCache, isStaleCtxError } from "../src/session-cache.ts";
@@ -12,7 +13,7 @@ function mockCtx(opts: { sessionFile?: string | null; sessionId?: string } = {})
       getSessionFile: () => opts.sessionFile ?? "/tmp/test-session.jsonl",
       getSessionId: () => opts.sessionId ?? "test-id",
     },
-  } as unknown as import("@earendil-works/pi-coding-agent").ExtensionContext;
+  } as unknown as ExtensionContext;
 }
 
 describe("isStaleCtxError", () => {
@@ -49,7 +50,7 @@ describe("branchToMessages", () => {
       },
     ];
 
-    const messages = branchToMessages(branch as unknown as import("@earendil-works/pi-coding-agent").SessionEntry[]);
+    const messages = branchToMessages(branch as unknown as SessionEntry[]);
     expect(messages.length).toBeGreaterThanOrEqual(2);
     expect(messages[0]).toMatchObject({ role: "user" });
   });
@@ -113,7 +114,7 @@ describe("createSessionCache", () => {
       get sessionManager() {
         throw new Error(STALE_MESSAGE);
       },
-    } as unknown as import("@earendil-works/pi-coding-agent").ExtensionContext;
+    } as unknown as ExtensionContext;
     expect(() => cache.safeInvalidate(staleCtx)).not.toThrow();
   });
 
@@ -124,7 +125,7 @@ describe("createSessionCache", () => {
       get sessionManager() {
         throw new Error("boom: real bug");
       },
-    } as unknown as import("@earendil-works/pi-coding-agent").ExtensionContext;
+    } as unknown as ExtensionContext;
     expect(() => cache.safeInvalidate(boomCtx)).toThrow("boom");
   });
 });

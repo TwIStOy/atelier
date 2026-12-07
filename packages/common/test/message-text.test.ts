@@ -1,3 +1,4 @@
+import type { AssistantMessage, UserMessage } from "@earendil-works/pi-ai";
 import { describe, expect, test } from "vitest";
 import { assistantMessageText, extractMessageText, userMessageText } from "../src/message-text.ts";
 
@@ -34,7 +35,7 @@ describe("userMessageText", () => {
         role: "user",
         content: "hi",
         timestamp: 0,
-      } as unknown as import("@earendil-works/pi-ai").UserMessage),
+      } as unknown as UserMessage),
     ).toBe("hi");
   });
 
@@ -47,7 +48,7 @@ describe("userMessageText", () => {
           { type: "text", text: "world" },
         ],
         timestamp: 0,
-      } as unknown as import("@earendil-works/pi-ai").UserMessage),
+      } as unknown as UserMessage),
     ).toBe("hello\nworld");
   });
 });
@@ -61,7 +62,7 @@ describe("assistantMessageText", () => {
           { type: "text", text: "hello" },
           { type: "toolCall" as unknown as "text", text: "ignored" },
         ],
-      } as unknown as import("@earendil-works/pi-ai").AssistantMessage),
+      } as unknown as AssistantMessage),
     ).toBe("hello");
   });
 
@@ -70,7 +71,7 @@ describe("assistantMessageText", () => {
       assistantMessageText({
         role: "assistant",
         content: [],
-      } as unknown as import("@earendil-works/pi-ai").AssistantMessage),
+      } as unknown as AssistantMessage),
     ).toBe("");
   });
 });

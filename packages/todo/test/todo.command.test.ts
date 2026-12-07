@@ -1,5 +1,5 @@
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type Mock } from "vitest";
 import { __resetState } from "../src/state/store.ts";
 import { registerTodosCommand, registerTodoTools } from "../src/todo.ts";
 import { statusGlyph } from "../src/view/format.ts";
@@ -71,7 +71,7 @@ describe("/todos command — guard branches", () => {
 describe("/todos command — grouped output", () => {
   function grabOutput(ctx: ExtensionCommandContext): string {
     expect(ctx.ui.notify).toHaveBeenCalledTimes(1);
-    const calls = (ctx.ui.notify as unknown as ReturnType<typeof import("vitest").vi.fn>).mock.calls;
+    const calls = (ctx.ui.notify as unknown as Mock).mock.calls;
     const [text, level] = calls[0];
     expect(level).toBe("info");
     return text as string;

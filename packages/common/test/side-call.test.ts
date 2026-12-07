@@ -1,4 +1,5 @@
 import type { AssistantMessage } from "@earendil-works/pi-ai";
+import type { ModelRegistry } from "@earendil-works/pi-coding-agent";
 import { describe, expect, test, vi } from "vitest";
 
 vi.mock("@earendil-works/pi-ai/compat", async (importOriginal) => {
@@ -47,7 +48,7 @@ describe("executeSideCall", () => {
       model,
       modelRegistry: {
         getApiKeyAndHeaders: makeAuthResponse(),
-      } as unknown as import("@earendil-works/pi-coding-agent").ModelRegistry,
+      } as unknown as ModelRegistry,
       systemPrompt: "sys",
       messages: [],
       signal: new AbortController().signal,
@@ -66,7 +67,7 @@ describe("executeSideCall", () => {
           ok: false,
           error: "bad creds",
         }),
-      } as unknown as import("@earendil-works/pi-coding-agent").ModelRegistry,
+      } as unknown as ModelRegistry,
       systemPrompt: "sys",
       messages: [],
       signal: new AbortController().signal,
@@ -83,7 +84,7 @@ describe("executeSideCall", () => {
       model,
       modelRegistry: {
         getApiKeyAndHeaders: makeAuthResponse({ apiKey: "" }),
-      } as unknown as import("@earendil-works/pi-coding-agent").ModelRegistry,
+      } as unknown as ModelRegistry,
       systemPrompt: "sys",
       messages: [],
       signal: new AbortController().signal,
@@ -100,7 +101,7 @@ describe("executeSideCall", () => {
       model,
       modelRegistry: {
         getApiKeyAndHeaders: makeAuthResponse(),
-      } as unknown as import("@earendil-works/pi-coding-agent").ModelRegistry,
+      } as unknown as ModelRegistry,
       systemPrompt: "sys",
       messages: [],
       signal: new AbortController().signal,
@@ -120,7 +121,7 @@ describe("executeSideCall", () => {
       model,
       modelRegistry: {
         getApiKeyAndHeaders: makeAuthResponse(),
-      } as unknown as import("@earendil-works/pi-coding-agent").ModelRegistry,
+      } as unknown as ModelRegistry,
       systemPrompt: "sys",
       messages: [],
       signal: new AbortController().signal,
@@ -137,7 +138,7 @@ describe("executeSideCall", () => {
       model,
       modelRegistry: {
         getApiKeyAndHeaders: makeAuthResponse(),
-      } as unknown as import("@earendil-works/pi-coding-agent").ModelRegistry,
+      } as unknown as ModelRegistry,
       systemPrompt: "sys",
       messages: [],
       signal: new AbortController().signal,
@@ -156,7 +157,7 @@ describe("executeSideCall", () => {
       model,
       modelRegistry: {
         getApiKeyAndHeaders: makeAuthResponse(),
-      } as unknown as import("@earendil-works/pi-coding-agent").ModelRegistry,
+      } as unknown as ModelRegistry,
       systemPrompt: "sys",
       messages: [],
       signal: controller.signal,
@@ -171,7 +172,7 @@ describe("executeSideCall", () => {
       model,
       modelRegistry: {
         getApiKeyAndHeaders: makeAuthResponse(),
-      } as unknown as import("@earendil-works/pi-coding-agent").ModelRegistry,
+      } as unknown as ModelRegistry,
       systemPrompt: "sys",
       messages: [],
       signal: new AbortController().signal,
@@ -189,7 +190,7 @@ describe("executeSideCall", () => {
       model,
       modelRegistry: {
         getApiKeyAndHeaders: makeAuthResponse(),
-      } as unknown as import("@earendil-works/pi-coding-agent").ModelRegistry,
+      } as unknown as ModelRegistry,
       systemPrompt: "sys",
       messages: [],
       signal: new AbortController().signal,

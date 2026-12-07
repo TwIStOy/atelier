@@ -1,3 +1,6 @@
+import type { AssistantMessage, UserMessage } from "@earendil-works/pi-ai";
+import type { Theme } from "@earendil-works/pi-coding-agent";
+import type { TUI } from "@earendil-works/pi-tui";
 import { describe, expect, test } from "vitest";
 import type { BtwTurn } from "../src/btw-ui.ts";
 import { BtwOverlayController } from "../src/btw-ui.ts";
@@ -8,11 +11,11 @@ function makeTurn(question: string, answer: string): BtwTurn {
       role: "user",
       content: question,
       timestamp: Date.now(),
-    } as import("@earendil-works/pi-ai").UserMessage,
+    } as UserMessage,
     assistantMessage: {
       role: "assistant",
       content: [{ type: "text", text: answer }],
-    } as unknown as import("@earendil-works/pi-ai").AssistantMessage,
+    } as unknown as AssistantMessage,
   };
 }
 
@@ -29,11 +32,11 @@ function makeController(opts: { question?: string; history?: BtwTurn[]; termRows
       requestRender: () => {
         requestRenderCount++;
       },
-    } as unknown as import("@earendil-works/pi-tui").TUI,
+    } as unknown as TUI,
     {
       fg: (_color: string, text: string) => `<${_color}>${text}</>`,
       bg: (_color: string, text: string) => `<bg:${_color}>${text}</>`,
-    } as unknown as import("@earendil-works/pi-coding-agent").Theme,
+    } as unknown as Theme,
     opts.question ?? "what is 2+2?",
     history,
     controller,
