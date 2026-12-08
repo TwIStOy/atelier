@@ -99,7 +99,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
-    "@opencode/plugin": "2.4.2",
+    "@opencode/plugin": "2.4.5",
     "@opencode/schema": "2.4.4",
     "@types/node": "^26.6.11",
     "fallow": "^3.53.0",
